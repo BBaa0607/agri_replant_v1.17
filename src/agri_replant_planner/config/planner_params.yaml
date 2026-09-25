@@ -1,0 +1,7 @@
+agri_planner_node:
+  ros__parameters:
+    default_depot_x: 0.0       # 仿真时默认原点 X (m)
+    default_depot_y: 0.0       # 仿真时默认原点 Y (m)
+    odom_timeout_sec: 1.0      # 里程计中断判定超时 (秒)
+    row_penalty: 3.0           # 跨垄航程惩罚系数
+    merge_dist_x: 0.3          # 同垄连续缺苗合并距离阈值 (m)
