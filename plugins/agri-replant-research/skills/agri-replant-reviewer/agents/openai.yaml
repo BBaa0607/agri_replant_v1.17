@@ -1,0 +1,4 @@
+interface:
+  display_name: "Agri Replant Reviewer"
+  short_description: "从审稿人视角审查方法、实验设计、统计分析、可复现性与结论边界"
+  default_prompt: "Use $agri-replant-reviewer to audit the study for reviewer-visible weaknesses."

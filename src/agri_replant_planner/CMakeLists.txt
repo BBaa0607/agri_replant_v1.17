@@ -4,62 +4,61 @@ project(agri_replant_planner)
 if(CMAKE_COMPILER_IS_GNUCXX OR CMAKE_CXX_COMPILER_ID MATCHES "Clang")
   add_compile_options(-Wall -Wextra -Wpedantic)
 endif()
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-# find dependencies
 find_package(ament_cmake REQUIRED)
-find_package(rclcpp REQUIRED)
-find_package(std_msgs REQUIRED)
-find_package(geometry_msgs REQUIRED)
-find_package(nav_msgs REQUIRED)
 find_package(agri_replant_msgs REQUIRED)
 find_package(Eigen3 REQUIRED)
-
-include_directories(
-  include
-  ${EIGEN3_INCLUDE_DIRS}
-)
+find_package(geometry_msgs REQUIRED)
+find_package(nav_msgs REQUIRED)
+find_package(rclcpp REQUIRED)
+find_package(std_msgs REQUIRED)
 
 add_library(agri_optimizer STATIC
-  src/optimizer/bspline_optimizer.cpp
-  src/topology/tsp_router.cpp
-  # 如果目前只有这一个 cpp，就只写这一行；有多个就继续并列写
-)
-target_link_libraries(agri_optimizer PUBLIC 
-  Eigen3::Eigen
+  src/routing/tsp_router.cpp
+  src/selection/point_selector.cpp
+  src/trajectory/bspline_optimizer.cpp
 )
 target_include_directories(agri_optimizer PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
   $<INSTALL_INTERFACE:include>
 )
+target_link_libraries(agri_optimizer PUBLIC Eigen3::Eigen)
 
-add_executable(optimizer_node
-  src/optimizer_node.cpp
+add_library(agri_route_loader STATIC src/route/route_loader.cpp)
+target_include_directories(agri_route_loader PUBLIC
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+  $<INSTALL_INTERFACE:include>
 )
-target_link_libraries(optimizer_node
-  agri_optimizer               # 这里填上面 add_library 定义的名字
-)
-ament_target_dependencies(optimizer_node
-  rclcpp
+
+add_executable(route_planner_node src/route_planner_node.cpp)
+target_link_libraries(route_planner_node agri_route_loader agri_optimizer)
+ament_target_dependencies(route_planner_node
+  agri_replant_msgs
   geometry_msgs
   nav_msgs
-  agri_replant_msgs
+  rclcpp
 )
 
-# 3. 安装规则
-install(TARGETS optimizer_node
-  DESTINATION lib/${PROJECT_NAME}
+install(TARGETS
+  agri_optimizer
+  agri_route_loader
+  route_planner_node
+  ARCHIVE DESTINATION lib
+  LIBRARY DESTINATION lib
+  RUNTIME DESTINATION lib/${PROJECT_NAME}
 )
+install(DIRECTORY include/ DESTINATION include)
+install(DIRECTORY config launch DESTINATION share/${PROJECT_NAME})
 
 if(BUILD_TESTING)
   find_package(ament_lint_auto REQUIRED)
-  # the following line skips the linter which checks for copyrights
-  # comment the line when a copyright and license is added to all source files
   set(ament_cmake_copyright_FOUND TRUE)
-  # the following line skips cpplint (only works in a git repo)
-  # comment the line when this package is in a git repo and when
-  # a copyright and license is added to all source files
   set(ament_cmake_cpplint_FOUND TRUE)
   ament_lint_auto_find_test_dependencies()
 endif()
 
+ament_export_include_directories(include)
+ament_export_dependencies(agri_replant_msgs Eigen3)
 ament_package()

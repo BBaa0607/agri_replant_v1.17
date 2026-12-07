@@ -1,0 +1,4 @@
+interface:
+  display_name: "Agri Replant Writing"
+  short_description: "依据可追溯证据撰写课题论文、学位论文与研究报告章节"
+  default_prompt: "Use $agri-replant-writing to draft a thesis or manuscript section from verified evidence."

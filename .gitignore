@@ -3,6 +3,18 @@ install/
 log/
 
 .vscode/
+.pytest_cache/
+.agents/
+.codex/
 
 __pycache__/
 *.pyc
+*.egg-info/
+
+# Large or machine-generated per-flight artifacts stay in experiments locally.
+experiments/*/runs/*/.launch_started
+experiments/*/runs/*/execution/*.csv
+experiments/*/runs/*/px4/*.ulg
+experiments/*/runs/*/qgc/*.tlog
+experiments/*/runs/*/ros/**
+experiments/*/runs/*/analysis/*.png

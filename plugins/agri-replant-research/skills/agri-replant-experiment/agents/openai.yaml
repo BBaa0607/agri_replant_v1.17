@@ -1,0 +1,4 @@
+interface:
+  display_name: "Agri Replant Experiment"
+  short_description: "设计并审计离线、SITL、HITL与实飞的可复现实验"
+  default_prompt: "Use $agri-replant-experiment to design or audit the next reproducible experiment."

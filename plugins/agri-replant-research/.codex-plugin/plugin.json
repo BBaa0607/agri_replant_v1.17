@@ -1,0 +1,35 @@
+{
+  "name": "agri-replant-research",
+  "version": "0.1.0",
+  "description": "Project-specific academic workflows for rice-field UAV targeted replanting research.",
+  "author": {
+    "name": "Agri Replant Research Team"
+  },
+  "keywords": [
+    "agricultural-uav",
+    "rice-replanting",
+    "px4",
+    "ros2",
+    "path-planning",
+    "academic-research"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Agri Replant Research",
+    "shortDescription": "Academic workflows for rice-field UAV replanting research",
+    "longDescription": "Project-specific workflows for research mapping, literature synthesis, reproducible PX4 and ROS 2 experiments, evidence analysis, publication figures, academic writing, and reviewer-style audits.",
+    "developerName": "Agri Replant Research Team",
+    "category": "Research",
+    "capabilities": [
+      "Research mapping",
+      "Experiment design",
+      "Evidence analysis",
+      "Academic writing"
+    ],
+    "defaultPrompt": [
+      "梳理当前课题的研究问题、已有证据与下一步实验缺口。",
+      "审计一次 SITL 或实飞实验是否足以支撑论文结论。",
+      "根据可追溯实验结果起草论文结果与讨论章节。"
+    ]
+  }
+}

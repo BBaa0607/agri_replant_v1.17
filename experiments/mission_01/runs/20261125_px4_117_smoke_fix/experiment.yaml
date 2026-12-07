@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "experiment_id": "20261125_px4_117_smoke_fix",
+  "mission_id": "mission_01",
+  "created_at": "2026-11-25T12:58:29.475171+08:00",
+  "status": "running",
+  "workspace_root": "/home/bb88/research/agri_replant_ws",
+  "input_files": [
+    {
+      "path": "input/field.yaml",
+      "sha256": "aec1c003684e9885838c98ecf582633d555a9880748ab5d2c80b724ececed867",
+      "size_bytes": 380
+    },
+    {
+      "path": "input/missing_points.csv",
+      "sha256": "a3dc52545b31c6f552ff21f8f9e417adb236e9ce03e837140cc6271ffa61d85e",
+      "size_bytes": 102429
+    }
+  ],
+  "config_snapshots": [
+    "config/offboard_params.yaml",
+    "config/planner_params.yaml"
+  ],
+  "paths": {
+    "input": "input",
+    "planning": "planning",
+    "execution": "execution",
+    "px4": "px4",
+    "qgc": "qgc",
+    "ros": "ros",
+    "analysis": "analysis"
+  },
+  "launch": {
+    "file": "agri_replant_bridge closed_loop.launch.py",
+    "run_dir": "/home/bb88/research/agri_replant_ws/experiments/mission_01/runs/20261125_px4_117_smoke_fix",
+    "auto_start": false,
+    "simulate_drop": true,
+    "arguments": {
+      "sortie_id": 1,
+      "flight_altitude_m": 2.0,
+      "auto_start": false,
+      "simulate_drop": true,
+      "release_delay_s": 0.0,
+      "depot_x_m": -0.4,
+      "depot_y_m": 0.0,
+      "row_axis": "east",
+      "field_min_along_m": -0.4,
+      "field_max_along_m": 30.0,
+      "run_dir": "/home/bb88/research/agri_replant_ws/experiments/mission_01/runs/20261125_px4_117_smoke_fix"
+    },
+    "started_at": "2026-11-25T12:58:42.610087+08:00"
+  },
+  "outputs": {}
+}

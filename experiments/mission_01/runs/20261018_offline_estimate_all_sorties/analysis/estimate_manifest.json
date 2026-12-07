@@ -1,0 +1,14 @@
+{
+  "method": "current_offboard_route_follower",
+  "route_file": "planning/route_waypoints.csv",
+  "route_sha256": "29fd5965fc00f3a45634cc4e9357cfa274018862c557f85bfcf0bc605a0b593b",
+  "params_file": "config/offboard_params.yaml",
+  "params_sha256": "5e1ebf9b62836d7e2e5d4f37c2b308ea9a8e8453cfc3fb7eaa8c8a278a98d5ce",
+  "flight_altitude_m": 2.0,
+  "takeoff_landing_allowance_s": 20.0,
+  "work_phase_includes_approach": true,
+  "constant_formula": "work_distance_m/work_speed_mps + transit_distance_m/transit_speed_mps",
+  "trajectory_formula": "sum(RouteFollower.legs.duration)",
+  "threshold_classification": null,
+  "result_file": "analysis/sortie_estimates.csv"
+}

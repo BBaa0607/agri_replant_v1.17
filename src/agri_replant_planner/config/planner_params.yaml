@@ -1,7 +1,10 @@
-agri_planner_node:
+route_planner_node:
   ros__parameters:
-    default_depot_x: 0.0       # 仿真时默认原点 X (m)
-    default_depot_y: 0.0       # 仿真时默认原点 Y (m)
-    odom_timeout_sec: 1.0      # 里程计中断判定超时 (秒)
-    row_penalty: 3.0           # 跨垄航程惩罚系数
-    merge_dist_x: 0.3          # 同垄连续缺苗合并距离阈值 (m)
+    # 仅供旧版“导入航线”模式使用；closed_loop.launch.py 的 C++ 规划模式
+    # 传入 input_points_file 和 output_dir，不读取此 route_file。
+    route_file: ""
+    # 导入航线模式默认只发布第 1 架次。
+    sortie_id: 1
+    flight_altitude_m: 2.0
+    frame_id: "agri_enu"
+    publish_period_s: 1.0

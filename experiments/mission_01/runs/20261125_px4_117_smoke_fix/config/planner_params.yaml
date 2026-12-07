@@ -1,0 +1,10 @@
+route_planner_node:
+  ros__parameters:
+    # 仅供旧版“导入航线”模式使用；closed_loop.launch.py 的 C++ 规划模式
+    # 传入 input_points_file 和 output_dir，不读取此 route_file。
+    route_file: ""
+    # 导入航线模式默认只发布第 1 架次。
+    sortie_id: 1
+    flight_altitude_m: 2.0
+    frame_id: "agri_enu"
+    publish_period_s: 1.0

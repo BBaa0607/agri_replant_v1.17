@@ -1,0 +1,34 @@
+scenario_id: REAL_KML_Z1
+zone_name: "低密首飞区"
+bay: "格田 1（西南）"
+role: "实机首飞 / RTK 对齐验证"
+source_kml: "navigation_map(1).kml"
+coordinate_frame: "FIELD_LOCAL_ALIGNED"
+origin_wgs84:
+  lon_deg: 120.68795640
+  lat_deg: 24.03050150
+dominant_row_angle_deg: -2.1089
+field:
+  length_along_row_m: 20.00
+  width_across_row_m: 14.00
+  row_spacing_m: 0.30
+  plant_spacing_m: 0.21
+  work_gap_threshold_m: 0.50
+  point_count: 208
+  row_count: 58
+  max_row_curvature_cm: 29.7
+depot:
+  sim_policy: "off_field_preset_outside_whole_paddy"
+  real_flight_policy: "live_vehicle_rtk_position"
+  label: "西侧水泥路起飞点（整田外 2.5 m，不可设于田埂）"
+  x_m: -3.500
+  y_m: 7.000
+  field_xf_m: -2.500
+  field_yf_m: 8.000
+  lon_deg: 120.68792460
+  lat_deg: 24.03056580
+flight:
+  altitude_m: 2.0
+  row_axis: "east"
+  field_min_along_m: -3.50
+  field_max_along_m: 20.50

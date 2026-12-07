@@ -1,0 +1,15 @@
+scenario_id: M08
+experiment: E12_environment_feature_topology
+result_id: 20260927T_E12_M08_SDBSCAN
+coordinate_frame: ENU
+field:
+  length_m: 30.0
+  width_m: 15.0
+  row_spacing_m: 0.2
+  plant_spacing_m: 0.1
+depot:
+  x_m: -0.4
+  y_m: 0.0
+flight:
+  altitude_m: 2.0
+  route_note: "route_waypoints.csv 是最新 E12 结果的单架次可执行输入；通过 sortie_id 选择架次。"

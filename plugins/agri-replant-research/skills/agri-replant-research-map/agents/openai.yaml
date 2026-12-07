@@ -1,0 +1,4 @@
+interface:
+  display_name: "Agri Replant Research Map"
+  short_description: "维护研究问题、假设、证据链、完成度与下一步验证缺口"
+  default_prompt: "Use $agri-replant-research-map to update the research map from the current workspace evidence."

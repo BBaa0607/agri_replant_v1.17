@@ -1,0 +1,4 @@
+interface:
+  display_name: "Agri Replant Figure"
+  short_description: "将路径规划、飞行控制与对靶作业结论组织成可投稿的科研图件"
+  default_prompt: "Use $agri-replant-figure to turn run evidence into a defensible publication figure plan."

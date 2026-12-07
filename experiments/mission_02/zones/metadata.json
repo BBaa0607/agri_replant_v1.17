@@ -1,0 +1,424 @@
+{
+  "source_kml": "navigation_map(1).kml",
+  "origin_wgs84": {
+    "lon_deg": 120.68795009,
+    "lat_deg": 24.03046216
+  },
+  "dominant_row_angle_deg": -2.1089,
+  "agronomic_standard": {
+    "row_spacing_m": 0.3,
+    "plant_spacing_m": 0.21,
+    "work_gap_threshold_m": 0.5,
+    "internal_field_bunds_xf_m": [
+      24.5,
+      49.5,
+      74.5
+    ],
+    "depot_policy": {
+      "simulation": "Off-field preset 2.5 m outside the nearest outer boundary of the entire paddy field (never on internal bunds)",
+      "real_flight": "Use the UAV's live physical RTK position at arming/launch as the dynamic Depot"
+    }
+  },
+  "zones": [
+    {
+      "id": "Z1",
+      "bay": "格田 1（西南）",
+      "name": "低密首飞区",
+      "mode": "实机优先 + 仿真",
+      "role": "实机首飞 / RTK 对齐验证",
+      "field_xf_m": [
+        1.0,
+        21.0
+      ],
+      "field_yf_m": [
+        1.0,
+        15.0
+      ],
+      "area_m2": 280.0,
+      "point_count": 208,
+      "row_count": 58,
+      "work_segments": 133,
+      "density_per_m2": 0.74,
+      "south_density_per_m2": 0.64,
+      "north_density_per_m2": 0.84,
+      "row_curv_med_cm": 7.8,
+      "row_curv_max_cm": 29.7,
+      "est_sorties": 2,
+      "sim_depot_label": "西侧水泥路起飞点",
+      "sim_depot_field_xy_m": [
+        -2.5,
+        8.0
+      ],
+      "sim_depot_local_xy_m": [
+        -3.5,
+        7.0
+      ],
+      "sim_depot_wgs84_lonlat": [
+        120.6879246,
+        24.0305658
+      ],
+      "corners_enu_m": [
+        [
+          0.645,
+          4.355
+        ],
+        [
+          20.632,
+          3.619
+        ],
+        [
+          21.147,
+          17.61
+        ],
+        [
+          1.161,
+          18.346
+        ]
+      ],
+      "corners_wgs84_lonlat": [
+        [
+          120.6879564,
+          24.0305015
+        ],
+        [
+          120.6881529,
+          24.0304948
+        ],
+        [
+          120.688158,
+          24.0306212
+        ],
+        [
+          120.6879615,
+          24.0306278
+        ]
+      ],
+      "files": {
+        "svg": "zones_5plots/zone_Z1_map.svg",
+        "csv": "zones_5plots/Z1_missing_points.csv",
+        "kml": "zones_5plots/Z1_targets.kml",
+        "yaml": "zones_5plots/Z1_field.yaml"
+      }
+    },
+    {
+      "id": "Z2",
+      "bay": "格田 1（西北）",
+      "name": "极高密压测区",
+      "mode": "算法仿真核心",
+      "role": "多架次划分 / 高频投放压测",
+      "field_xf_m": [
+        2.0,
+        22.0
+      ],
+      "field_yf_m": [
+        33.0,
+        48.0
+      ],
+      "area_m2": 300.0,
+      "point_count": 1372,
+      "row_count": 72,
+      "work_segments": 548,
+      "density_per_m2": 4.57,
+      "south_density_per_m2": 5.01,
+      "north_density_per_m2": 4.13,
+      "row_curv_med_cm": 14.0,
+      "row_curv_max_cm": 31.6,
+      "est_sorties": 8,
+      "sim_depot_label": "西侧水泥路起飞点",
+      "sim_depot_field_xy_m": [
+        -2.5,
+        37.5
+      ],
+      "sim_depot_local_xy_m": [
+        -4.5,
+        4.5
+      ],
+      "sim_depot_wgs84_lonlat": [
+        120.6879353,
+        24.030832
+      ],
+      "corners_enu_m": [
+        [
+          2.822,
+          36.297
+        ],
+        [
+          22.809,
+          35.561
+        ],
+        [
+          23.361,
+          50.551
+        ],
+        [
+          3.374,
+          51.287
+        ]
+      ],
+      "corners_wgs84_lonlat": [
+        [
+          120.6879778,
+          24.0307899
+        ],
+        [
+          120.6881743,
+          24.0307832
+        ],
+        [
+          120.6881797,
+          24.0309186
+        ],
+        [
+          120.6879833,
+          24.0309252
+        ]
+      ],
+      "files": {
+        "svg": "zones_5plots/zone_Z2_map.svg",
+        "csv": "zones_5plots/Z2_missing_points.csv",
+        "kml": "zones_5plots/Z2_targets.kml",
+        "yaml": "zones_5plots/Z2_field.yaml"
+      }
+    },
+    {
+      "id": "Z3",
+      "bay": "格田 2（中南）",
+      "name": "极稀疏转场区",
+      "mode": "仿真 + 实机安全",
+      "role": "双速切换 / 孤立点筛选",
+      "field_xf_m": [
+        28.0,
+        48.0
+      ],
+      "field_yf_m": [
+        3.0,
+        19.0
+      ],
+      "area_m2": 320.0,
+      "point_count": 151,
+      "row_count": 46,
+      "work_segments": 119,
+      "density_per_m2": 0.47,
+      "south_density_per_m2": 0.62,
+      "north_density_per_m2": 0.33,
+      "row_curv_med_cm": 3.4,
+      "row_curv_max_cm": 13.6,
+      "est_sorties": 1,
+      "sim_depot_label": "南侧水泥路起飞点",
+      "sim_depot_field_xy_m": [
+        38.0,
+        -2.5
+      ],
+      "sim_depot_local_xy_m": [
+        10.0,
+        -5.5
+      ],
+      "sim_depot_wgs84_lonlat": [
+        120.6883186,
+        24.0304576
+      ],
+      "corners_enu_m": [
+        [
+          27.701,
+          5.36
+        ],
+        [
+          47.687,
+          4.624
+        ],
+        [
+          48.276,
+          20.614
+        ],
+        [
+          28.29,
+          21.35
+        ]
+      ],
+      "corners_wgs84_lonlat": [
+        [
+          120.6882224,
+          24.0305106
+        ],
+        [
+          120.6884189,
+          24.0305039
+        ],
+        [
+          120.6884247,
+          24.0306483
+        ],
+        [
+          120.6882282,
+          24.0306549
+        ]
+      ],
+      "files": {
+        "svg": "zones_5plots/zone_Z3_map.svg",
+        "csv": "zones_5plots/Z3_missing_points.csv",
+        "kml": "zones_5plots/Z3_targets.kml",
+        "yaml": "zones_5plots/Z3_field.yaml"
+      }
+    },
+    {
+      "id": "Z4",
+      "bay": "格田 2（中北）",
+      "name": "中密斑块区",
+      "mode": "算法仿真 + 实机进阶",
+      "role": "聚类 TSP 对比 / 实飞进阶",
+      "field_xf_m": [
+        28.0,
+        48.0
+      ],
+      "field_yf_m": [
+        33.0,
+        48.0
+      ],
+      "area_m2": 300.0,
+      "point_count": 438,
+      "row_count": 56,
+      "work_segments": 248,
+      "density_per_m2": 1.46,
+      "south_density_per_m2": 2.13,
+      "north_density_per_m2": 0.79,
+      "row_curv_med_cm": 4.5,
+      "row_curv_max_cm": 11.9,
+      "est_sorties": 3,
+      "sim_depot_label": "西侧水泥路起飞点",
+      "sim_depot_field_xy_m": [
+        -2.5,
+        48.5
+      ],
+      "sim_depot_local_xy_m": [
+        -30.5,
+        15.5
+      ],
+      "sim_depot_wgs84_lonlat": [
+        120.6879392,
+        24.0309312
+      ],
+      "corners_enu_m": [
+        [
+          28.805,
+          35.34
+        ],
+        [
+          48.791,
+          34.604
+        ],
+        [
+          49.343,
+          49.594
+        ],
+        [
+          29.357,
+          50.33
+        ]
+      ],
+      "corners_wgs84_lonlat": [
+        [
+          120.6882332,
+          24.0307812
+        ],
+        [
+          120.6884297,
+          24.0307746
+        ],
+        [
+          120.6884351,
+          24.0309099
+        ],
+        [
+          120.6882387,
+          24.0309166
+        ]
+      ],
+      "files": {
+        "svg": "zones_5plots/zone_Z4_map.svg",
+        "csv": "zones_5plots/Z4_missing_points.csv",
+        "kml": "zones_5plots/Z4_targets.kml",
+        "yaml": "zones_5plots/Z4_field.yaml"
+      }
+    },
+    {
+      "id": "Z5",
+      "bay": "格田 4（东侧）",
+      "name": "密度梯度过渡区",
+      "mode": "仿真 + 东侧实机",
+      "role": "非均匀密度均衡 / 东侧验证",
+      "field_xf_m": [
+        77.0,
+        97.0
+      ],
+      "field_yf_m": [
+        22.0,
+        38.0
+      ],
+      "area_m2": 320.0,
+      "point_count": 878,
+      "row_count": 76,
+      "work_segments": 432,
+      "density_per_m2": 2.74,
+      "south_density_per_m2": 1.19,
+      "north_density_per_m2": 4.29,
+      "row_curv_med_cm": 8.5,
+      "row_curv_max_cm": 21.9,
+      "est_sorties": 5,
+      "sim_depot_label": "东侧水泥路起飞点",
+      "sim_depot_field_xy_m": [
+        101.5,
+        30.0
+      ],
+      "sim_depot_local_xy_m": [
+        24.5,
+        8.0
+      ],
+      "sim_depot_wgs84_lonlat": [
+        120.6889542,
+        24.0307297
+      ],
+      "corners_enu_m": [
+        [
+          77.367,
+          22.544
+        ],
+        [
+          97.353,
+          21.808
+        ],
+        [
+          97.942,
+          37.798
+        ],
+        [
+          77.956,
+          38.534
+        ]
+      ],
+      "corners_wgs84_lonlat": [
+        [
+          120.6887106,
+          24.0306657
+        ],
+        [
+          120.6889071,
+          24.0306591
+        ],
+        [
+          120.6889129,
+          24.0308034
+        ],
+        [
+          120.6887164,
+          24.0308101
+        ]
+      ],
+      "files": {
+        "svg": "zones_5plots/zone_Z5_map.svg",
+        "csv": "zones_5plots/Z5_missing_points.csv",
+        "kml": "zones_5plots/Z5_targets.kml",
+        "yaml": "zones_5plots/Z5_field.yaml"
+      }
+    }
+  ]
+}

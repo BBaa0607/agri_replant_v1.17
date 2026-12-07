@@ -1,0 +1,4 @@
+interface:
+  display_name: "Agri Replant Shared"
+  short_description: "共享课题证据边界、术语定义、指标口径与研究阶段约束"
+  default_prompt: "Use $agri-replant-shared only as shared support for another agri-replant research skill."

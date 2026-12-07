@@ -1,0 +1,4 @@
+interface:
+  display_name: "Agri Replant Literature"
+  short_description: "检索并组织农业无人机、精准对靶作业、路径规划与飞控文献证据"
+  default_prompt: "Use $agri-replant-literature to build an evidence-backed literature map for this topic."

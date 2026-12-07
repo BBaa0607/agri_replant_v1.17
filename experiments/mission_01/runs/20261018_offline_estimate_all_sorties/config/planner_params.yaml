@@ -1,0 +1,9 @@
+route_planner_node:
+  ros__parameters:
+    # 必须由 launch 参数传入 experiments 下的航线文件。
+    route_file: ""
+    # E12 最新 S-DBSCAN 结果共有 16 架次；默认只发布第 1 架次。
+    sortie_id: 1
+    flight_altitude_m: 2.0
+    frame_id: "agri_enu"
+    publish_period_s: 1.0

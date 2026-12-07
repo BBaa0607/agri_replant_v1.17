@@ -1,0 +1,9 @@
+{
+  "scenario_id": "M08",
+  "input_path": "experiments/mission_01/input/missing_points.csv",
+  "original_input_path": "/home/bb88/research/agri_replant_ws/src/agri_replant_planner/data/mission_01/missing_points.csv",
+  "input_sha256": "a3dc52545b31c6f552ff21f8f9e417adb236e9ce03e837140cc6271ffa61d85e",
+  "created_at": "2026-09-28T18:39:27.691610+00:00",
+  "pipeline_version": "agri-replant-pipeline-0.1.0",
+  "cluster_method": "S_DBSCAN"
+}

@@ -1,0 +1,9 @@
+std_msgs/Header header
+string mission_id
+uint32 target_id
+string node_id
+bool executed
+float64 impact_x_m
+float64 impact_y_m
+float64 target_error_m
+string detail

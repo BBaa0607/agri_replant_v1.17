@@ -1,0 +1,13 @@
+{
+  "sortie_id": 1,
+  "flight_altitude_m": 2.0,
+  "auto_start": false,
+  "simulate_drop": true,
+  "release_delay_s": 0.0,
+  "depot_x_m": -0.4,
+  "depot_y_m": 0.0,
+  "row_axis": "east",
+  "field_min_along_m": -0.4,
+  "field_max_along_m": 30.0,
+  "run_dir": "/home/bb88/research/agri_replant_ws/experiments/mission_01/runs/20261125_px4_117_smoke_fix"
+}

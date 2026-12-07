@@ -1,0 +1,50 @@
+agri_replant_offboard:
+  ros__parameters:
+    path_topic: "/agri_replant/planned_path"
+    targets_topic: "/agri_replant/targets"
+    accept_untyped_path: false
+    control_rate_hz: 20.0
+    waypoint_tolerance_m: 0.35
+    altitude_tolerance_m: 0.35
+    offboard_prestream_cycles: 20
+    command_retry_s: 2.0
+    takeoff_timeout_s: 30.0
+    # 安全默认：仅加载和检查航线，不自动切入 Offboard 或解锁。
+    auto_start: false
+    auto_arm: true
+    # 必须由启动文件设置为 <run_dir>/execution，防止实验日志散落。
+    log_dir: ""
+    # Continuous setpoint profile. WORK covers dense service segments;
+    # TRANSIT covers sparse gaps, row changes and the return leg.
+    work_speed_mps: 0.3
+    transit_speed_mps: 2.0
+    work_accel_mps2: 0.5
+    transit_accel_mps2: 2.0
+    jerk_limit_mps3: 2.0
+    transit_jerk_limit_mps3: 4.0
+    approach_distance_m: 1.0
+    # Preserve selected target IDs, but reorder the sortie into continuous
+    # row passes. The actual sequence is exported as execution_route.csv.
+    flyby_row_reorder: true
+    work_lead_distance_m: 0.1
+    # C++ mode: gaps larger than this use TRANSIT instead of slow WORK flight.
+    work_gap_threshold_m: 0.3
+    # Row geometry safety limits for real gently-curved paddy rows:
+    # whole-row lateral span, consecutive-point slope, and work-step jump (< half row spacing).
+    max_row_lateral_span_m: 0.5
+    max_row_local_slope: 0.5
+    max_work_step_lateral_jump_m: 0.15
+    field_min_east_m: -0.4
+    field_max_east_m: 30.0
+    max_tracking_error_m: 0.5
+    fixed_yaw_ned_rad: 0.0
+    yaw_mode: "hold_initial"
+    work_tilt_limit_deg: 10.0
+    # SITL idealized payload model; calibrate these before hardware use.
+    release_delay_s: 0.0
+    outlet_below_vehicle_m: 0.0
+    impact_tolerance_m: 0.04
+    minimum_release_interval_s: 0.25
+    maximum_release_speed_mps: 0.45
+    drop_offset_east_m: 0.0
+    drop_offset_north_m: 0.0

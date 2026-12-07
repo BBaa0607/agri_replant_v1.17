@@ -1,0 +1,2 @@
+scenario_id,n_raw_points,n_validated_points,n_selected_points,n_excluded_points,achieved_coverage,n_segments,n_clusters,n_macro_tasks,n_sorties,total_distance_m,total_time_s,bridged_healthy_holes,potential_false_drop_rate,feasible,output_dir
+M08,1800,1800,1710,90,0.95,1062,47,638,16,1488.7017467631808,7036.29864440501,433,0.20205319645356976,True,experiments/mission_01/baseline/e12/ubuntu_reproduction

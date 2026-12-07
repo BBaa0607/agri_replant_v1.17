@@ -1,0 +1,4 @@
+interface:
+  display_name: "Agri Replant Analysis"
+  short_description: "分析规划、轨迹跟踪、对靶投放、多架次任务与飞行试验数据证据"
+  default_prompt: "Use $agri-replant-analysis to analyze a run directory and separate facts from claims."

@@ -16,7 +16,8 @@ rosidl_generate_interfaces(${PROJECT_NAME}
   "msg/AgriReplantTarget.msg"
   "msg/AgriTargets.msg"
   "msg/AgriBsplineTraj.msg"
-  DEPENDENCIES std_msgs
+  "msg/AgriDropCommand.msg"
+  "msg/AgriDropFeedback.msg"
   DEPENDENCIES std_msgs geometry_msgs
 )
 
