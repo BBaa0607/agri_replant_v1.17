@@ -16,6 +16,7 @@ agri_replant_offboard:
     log_dir: ""
     # Continuous setpoint profile. WORK covers dense service segments;
     # TRANSIT covers sparse gaps, row changes and the return leg.
+    trajectory_profile: "quintic"
     work_speed_mps: 0.3
     transit_speed_mps: 2.0
     work_accel_mps2: 0.5
@@ -48,3 +49,16 @@ agri_replant_offboard:
     maximum_release_speed_mps: 0.45
     drop_offset_east_m: 0.0
     drop_offset_north_m: 0.0
+    # 将任务起飞点 DEPOT 自动对齐至 PX4 EKF2 初始停机位置（支持水泥路外置起飞点与实机 RTK 起飞）
+    align_depot_to_initial_position: true
+    # TRANSIT -> WORK 入口各向异性闭环稳定门控：
+    # 严控跨行位置/速度与机身倾角，适度放宽沿行位置（不超过 work_lead_distance_m）与沿行速度，
+    # 避免把无害的沿行悬停慢漂拖成 2.5 s 超时；将 along 参数设为 <=0 可退回各向同性半径模式。
+    work_entry_settle_enabled: true
+    work_entry_settle_pos_m: 0.025
+    work_entry_settle_along_pos_m: 0.10
+    work_entry_settle_vel_mps: 0.04
+    work_entry_settle_along_vel_mps: 0.12
+    work_entry_settle_tilt_deg: 2.5
+    work_entry_settle_hold_s: 0.20
+    work_entry_settle_timeout_s: 2.5

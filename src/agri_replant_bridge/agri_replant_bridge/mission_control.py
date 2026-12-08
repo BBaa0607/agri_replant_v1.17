@@ -301,6 +301,136 @@ class _PlanarCubicSpline:
         return east, north, ep, np_, epp, npp, 6.0 * de, 6.0 * dn
 
 
+class _SCurveProfile:
+    """
+    Exact symmetric 7-segment jerk-limited S-curve with constant-speed cruise.
+
+    Segments (durations and constant jerks):
+      0: t_j, +J   (accel ramp-up)
+      1: t_a,  0   (constant accel)
+      2: t_j, -J   (accel ramp-down to cruise velocity)
+      3: t_v,  0   (zero-acceleration constant-speed cruise)
+      4: t_j, -J   (decel ramp-up)
+      5: t_a,  0   (constant decel)
+      6: t_j, +J   (decel ramp-down to rest)
+    """
+
+    def __init__(
+        self, total_length: float, t_j: float, t_a: float, t_v: float,
+        j_max: float,
+    ) -> None:
+        self.total_length = total_length
+        self.t_j = t_j
+        self.t_a = t_a
+        self.t_v = t_v
+        self.j_max = j_max
+        self.duration = 4.0 * t_j + 2.0 * t_a + t_v
+
+        raw_segs = (
+            (t_j, j_max),
+            (t_a, 0.0),
+            (t_j, -j_max),
+            (t_v, 0.0),
+            (t_j, -j_max),
+            (t_a, 0.0),
+            (t_j, j_max),
+        )
+        segments: List[Tuple[float, float, float, float, float, float]] = []
+        t_cur = 0.0
+        s_cur = 0.0
+        v_cur = 0.0
+        a_cur = 0.0
+        for seg_dur, jerk in raw_segs:
+            if seg_dur <= 1.0e-12:
+                continue
+            segments.append((t_cur, seg_dur, s_cur, v_cur, a_cur, jerk))
+            s_cur += (
+                v_cur * seg_dur
+                + 0.5 * a_cur * seg_dur * seg_dur
+                + (jerk / 6.0) * (seg_dur ** 3)
+            )
+            v_cur += a_cur * seg_dur + 0.5 * jerk * seg_dur * seg_dur
+            a_cur += jerk * seg_dur
+            # Clean tiny floating-point residuals at symmetric phase transitions
+            if abs(a_cur) < 1.0e-12:
+                a_cur = 0.0
+            if abs(v_cur) < 1.0e-12:
+                v_cur = 0.0
+            t_cur += seg_dur
+        self.segments = tuple(segments)
+        self.duration = t_cur
+
+    @classmethod
+    def from_limits(
+        cls, distance: float, speed_limit: float,
+        accel_limit: float, jerk_limit: float,
+    ) -> "_SCurveProfile":
+        if distance <= 1.0e-9:
+            return cls(0.0, 0.0, 0.0, 0.0, jerk_limit)
+        if speed_limit * jerk_limit >= accel_limit * accel_limit:
+            t_j = accel_limit / jerk_limit
+            t_a = speed_limit / accel_limit - t_j
+            d_vel = speed_limit * (2.0 * t_j + t_a)
+            d_acc = 2.0 * (accel_limit ** 3) / (jerk_limit * jerk_limit)
+            if distance >= d_vel:
+                t_v = (distance - d_vel) / speed_limit
+                return cls(distance, t_j, t_a, t_v, jerk_limit)
+            if distance >= d_acc:
+                u = 0.5 * (-t_j + math.sqrt(t_j * t_j + 4.0 * distance / accel_limit))
+                return cls(distance, t_j, max(0.0, u - t_j), 0.0, jerk_limit)
+            t_j_tri = (distance / (2.0 * jerk_limit)) ** (1.0 / 3.0)
+            return cls(distance, t_j_tri, 0.0, 0.0, jerk_limit)
+        # Reaches speed_limit before accel_limit (triangular acceleration)
+        t_j = math.sqrt(speed_limit / jerk_limit)
+        d_vel = 2.0 * speed_limit * t_j
+        if distance >= d_vel:
+            t_v = (distance - d_vel) / speed_limit
+            return cls(distance, t_j, 0.0, t_v, jerk_limit)
+        t_j_tri = (distance / (2.0 * jerk_limit)) ** (1.0 / 3.0)
+        return cls(distance, t_j_tri, 0.0, 0.0, jerk_limit)
+
+    def scaled(self, factor: float) -> "_SCurveProfile":
+        """Uniformly stretch time by ``factor >= 1`` (exact same length)."""
+        if factor <= 1.0 + 1.0e-12:
+            return self
+        return _SCurveProfile(
+            self.total_length,
+            self.t_j * factor,
+            self.t_a * factor,
+            self.t_v * factor,
+            self.j_max / (factor ** 3),
+        )
+
+    def evaluate(self, time_s: float) -> Tuple[float, float, float, float]:
+        """Return (s, s_dot, s_ddot, s_dddot) at elapsed time ``time_s``."""
+        if time_s <= 0.0 or not self.segments:
+            return (0.0, 0.0, 0.0, 0.0)
+        if time_s >= self.duration:
+            return (self.total_length, 0.0, 0.0, 0.0)
+        for t_start, seg_dur, s0, v0, a0, jerk in self.segments:
+            if time_s <= t_start + seg_dur + 1.0e-12:
+                tau = max(0.0, min(seg_dur, time_s - t_start))
+                s = s0 + v0 * tau + 0.5 * a0 * tau * tau + (jerk / 6.0) * (tau ** 3)
+                sd = v0 + a0 * tau + 0.5 * jerk * tau * tau
+                sdd = a0 + jerk * tau
+                return (
+                    max(0.0, min(self.total_length, s)),
+                    max(0.0, sd),
+                    sdd,
+                    jerk,
+                )
+        return (self.total_length, 0.0, 0.0, 0.0)
+
+
+def scurve7_duration(
+    distance: float, speed_limit: float,
+    accel_limit: float, jerk_limit: float,
+) -> float:
+    """Exact duration (s) of a rest-to-rest 7-segment S-curve leg."""
+    return _SCurveProfile.from_limits(
+        distance, speed_limit, accel_limit, jerk_limit).duration
+
+
 @dataclass
 class _RouteLeg:
     """A continuous leg between rest points, straight or C2 curved along a row."""
@@ -317,6 +447,7 @@ class _RouteLeg:
     row_id: int = -1
     curved: bool = False
     spline: Optional[_PlanarCubicSpline] = None
+    profile: Optional[_SCurveProfile] = None
     duration: float = 0.0
 
 
@@ -328,6 +459,8 @@ class RouteFollower:
         transit_speed: float, work_accel: float, transit_accel: float,
         jerk_limit: float, approach_distance: float,
         tracking_error_limit: float, transit_jerk_limit: Optional[float] = None,
+        trajectory_profile: str = "quintic",
+        work_lateral_accel_limit: float = 0.0,
     ) -> None:
         if len(route) < 2:
             raise ValueError("route needs at least two waypoints")
@@ -336,6 +469,12 @@ class RouteFollower:
             raise ValueError("motion limits must be positive")
         if transit_jerk_limit is not None and transit_jerk_limit <= 0:
             raise ValueError("transit jerk limit must be positive")
+        if work_lateral_accel_limit < 0:
+            raise ValueError("work_lateral_accel_limit must be nonnegative")
+        profile_name = trajectory_profile.strip().lower()
+        if profile_name not in ("quintic", "scurve7"):
+            raise ValueError(
+                f"trajectory_profile must be 'quintic' or 'scurve7', got '{trajectory_profile}'")
         if any(abs(point.up - route[0].up) > 1.0e-6 for point in route):
             raise ValueError("all route points must share one flight altitude")
         self.route = tuple(route)
@@ -348,6 +487,8 @@ class RouteFollower:
             jerk_limit if transit_jerk_limit is None else transit_jerk_limit)
         self.approach_distance = approach_distance
         self.tracking_error_limit = tracking_error_limit
+        self.trajectory_profile = profile_name
+        self.work_lateral_accel_limit = float(work_lateral_accel_limit)
         self.legs: List[_RouteLeg] = []
 
         for index in range(1, len(route)):
@@ -385,7 +526,17 @@ class RouteFollower:
             accel_limit = work_accel if work_phase else transit_accel
             jerk_limit_for_leg = (self.jerk_limit if work_phase
                                   else self.transit_jerk_limit)
-            if leg.curved:
+            if self.trajectory_profile == "scurve7":
+                if leg.curved:
+                    leg.spline = _PlanarCubicSpline(leg.waypoints)
+                    leg.profile = self._curved_scurve_profile(
+                        leg.spline, speed_limit, accel_limit, jerk_limit_for_leg,
+                        self.work_lateral_accel_limit if work_phase else 0.0)
+                else:
+                    leg.profile = _SCurveProfile.from_limits(
+                        leg.length, speed_limit, accel_limit, jerk_limit_for_leg)
+                leg.duration = leg.profile.duration
+            elif leg.curved:
                 leg.spline = _PlanarCubicSpline(leg.waypoints)
                 leg.duration = self._curved_leg_duration(
                     leg.spline, speed_limit, accel_limit, jerk_limit_for_leg)
@@ -399,6 +550,60 @@ class RouteFollower:
                 )
         self.leg_index = 0
         self.leg_time = 0.0
+
+    @staticmethod
+    def _curved_scurve_profile(
+        spline: _PlanarCubicSpline, speed_limit: float,
+        accel_limit: float, jerk_limit: float,
+        lateral_accel_limit: float = 0.0,
+    ) -> _SCurveProfile:
+        """Time-scale a 7-segment S-curve so spline v, a, j and centripetal a_lat stay bounded."""
+        base = _SCurveProfile.from_limits(
+            spline.length, speed_limit, accel_limit, jerk_limit)
+        if base.duration <= 1.0e-9:
+            return base
+        v_peak = 0.0
+        a_peak = 0.0
+        j_peak = 0.0
+        a_lat_peak = 0.0
+        n_knots = len(spline.knots)
+        for t_start, seg_dur, s0, v0, a0, jerk in base.segments:
+            # Dense sampling across long cruise segments ensures every cubic
+            # spline sub-interval is inspected finely.
+            is_cruise = (abs(jerk) < 1.0e-12 and abs(a0) < 1.0e-12)
+            per_seg = max(24, 10 * n_knots) if is_cruise else max(24, 4 * n_knots)
+            for step in range(per_seg + 1):
+                tau = seg_dur * (step / per_seg)
+                s = max(0.0, min(
+                    spline.length,
+                    s0 + v0 * tau + 0.5 * a0 * tau * tau + (jerk / 6.0) * (tau ** 3)))
+                sd = max(0.0, v0 + a0 * tau + 0.5 * jerk * tau * tau)
+                sdd = a0 + jerk * tau
+                _, _, ep, np_, epp, npp, eppp, nppp = spline.evaluate(s)
+                tangent_norm = math.hypot(ep, np_)
+                v_peak = max(v_peak, tangent_norm * sd)
+                a_peak = max(a_peak, math.hypot(
+                    ep * sdd + epp * sd * sd, np_ * sdd + npp * sd * sd))
+                j_peak = max(j_peak, math.hypot(
+                    ep * jerk + 3.0 * epp * sd * sdd + eppp * (sd ** 3),
+                    np_ * jerk + 3.0 * npp * sd * sdd + nppp * (sd ** 3)))
+                if lateral_accel_limit > 0.0 and tangent_norm > 1.0e-9:
+                    # Exact centripetal accel kappa * v^2 = |e'n'' - n'e''| / ||r'|| * sd^2
+                    a_lat = abs(ep * npp - np_ * epp) / tangent_norm * (sd * sd)
+                    a_lat_peak = max(a_lat_peak, a_lat)
+        alpha = max(
+            1.0,
+            v_peak / speed_limit,
+            math.sqrt(a_peak / accel_limit),
+            (j_peak / jerk_limit) ** (1.0 / 3.0),
+        )
+        if lateral_accel_limit > 0.0 and a_lat_peak > lateral_accel_limit:
+            max_lat_slowdown = max(1.0, speed_limit / 0.12)
+            alpha_lat = min(max_lat_slowdown, math.sqrt(a_lat_peak / lateral_accel_limit))
+            alpha = max(alpha, alpha_lat)
+        if alpha > 1.0 + 1.0e-9:
+            alpha *= 1.0005  # small discretization safety guard for curved splines
+        return base.scaled(alpha)
 
     @staticmethod
     def _curved_leg_duration(
@@ -478,14 +683,17 @@ class RouteFollower:
             return MotionSample(last.east, last.north, last.up, 0, 0, 0, 0,
                                 "COMPLETE", len(self.route), True)
         leg = self.legs[self.leg_index]
-        u = max(0.0, min(1.0, self.leg_time / leg.duration))
-        u2, u3, u4, u5 = u * u, u ** 3, u ** 4, u ** 5
-        progress = 10.0 * u3 - 15.0 * u4 + 6.0 * u5
-        speed = leg.length * (
-            30.0 * u2 - 60.0 * u3 + 30.0 * u4) / leg.duration
-        acceleration = leg.length * (
-            60.0 * u - 180.0 * u2 + 120.0 * u3) / leg.duration ** 2
-        progress_m = progress * leg.length
+        if leg.profile is not None:
+            progress_m, speed, acceleration, _ = leg.profile.evaluate(self.leg_time)
+        else:
+            u = max(0.0, min(1.0, self.leg_time / leg.duration))
+            u2, u3, u4, u5 = u * u, u ** 3, u ** 4, u ** 5
+            progress = 10.0 * u3 - 15.0 * u4 + 6.0 * u5
+            speed = leg.length * (
+                30.0 * u2 - 60.0 * u3 + 30.0 * u4) / leg.duration
+            acceleration = leg.length * (
+                60.0 * u - 180.0 * u2 + 120.0 * u3) / leg.duration ** 2
+            progress_m = progress * leg.length
         target_index = leg.target_hint
         for route_index, vertex_distance in leg.vertices:
             if vertex_distance > progress_m + 1.0e-7:
@@ -515,7 +723,26 @@ class RouteFollower:
             leg.phase, target_index, False,
         )
 
-    def advance(self, dt: float) -> MotionSample:
+    def leg_entry_tangent(self, leg_index: int) -> Tuple[float, float]:
+        """Return unit ENU tangent (ux, uy) at the start of ``leg_index``."""
+        if leg_index < 0 or leg_index >= len(self.legs):
+            return (1.0, 0.0)
+        leg = self.legs[leg_index]
+        if leg.spline is not None:
+            _, _, ep, np_, _, _, _, _ = leg.spline.evaluate(0.0)
+            norm = math.hypot(ep, np_)
+            if norm > 1.0e-9:
+                return (ep / norm, np_ / norm)
+        de = leg.end_e - leg.start_e
+        dn = leg.end_n - leg.start_n
+        norm = math.hypot(de, dn)
+        if norm > 1.0e-9:
+            return (de / norm, dn / norm)
+        return (1.0, 0.0)
+
+    def advance(
+        self, dt: float, stop_before_work: bool = False,
+    ) -> MotionSample:
         """Move the trajectory clock; each leg meets the next at rest."""
         if dt <= 0 or dt > 0.25 or self.leg_index >= len(self.legs):
             return self.sample()
@@ -526,9 +753,184 @@ class RouteFollower:
             self.leg_time += step
             remaining_dt -= step
             if leg.duration - self.leg_time <= 1.0e-9:
+                previous_phase = leg.phase
                 self.leg_index += 1
                 self.leg_time = 0.0
+                if (stop_before_work
+                        and previous_phase != "WORK"
+                        and self.leg_index < len(self.legs)
+                        and self.legs[self.leg_index].phase == "WORK"):
+                    break
         return self.sample()
+
+
+class WorkEntrySettlingGate:
+    """Hold at a WORK leg entry until position, velocity and tilt settle.
+
+    Supports either isotropic radial tolerances (when along-track tolerances
+    are omitted) or row-aligned anisotropic tolerances (strict cross-track
+    position/velocity gating with looser along-track bounds so harmless
+    along-row lag does not stall entry while protecting target 1 lead-in).
+    """
+
+    def __init__(
+        self,
+        enabled: bool = True,
+        position_tolerance_m: float = 0.025,
+        speed_tolerance_mps: float = 0.04,
+        tilt_tolerance_deg: float = 2.5,
+        hold_duration_s: float = 0.20,
+        timeout_s: float = 2.5,
+        along_position_tolerance_m: Optional[float] = None,
+        along_speed_tolerance_mps: Optional[float] = None,
+    ) -> None:
+        if min(position_tolerance_m, speed_tolerance_mps,
+               tilt_tolerance_deg, timeout_s) <= 0:
+            raise ValueError("settling gate tolerances and timeout must be positive")
+        if hold_duration_s < 0:
+            raise ValueError("settling gate hold duration must be nonnegative")
+        if (along_position_tolerance_m is not None
+                and along_position_tolerance_m <= 0):
+            raise ValueError("along_position_tolerance_m must be positive")
+        if (along_speed_tolerance_mps is not None
+                and along_speed_tolerance_mps <= 0):
+            raise ValueError("along_speed_tolerance_mps must be positive")
+        self.enabled = bool(enabled)
+        self.position_tolerance_m = float(position_tolerance_m)
+        self.speed_tolerance_mps = float(speed_tolerance_mps)
+        self.along_position_tolerance_m = (
+            float(along_position_tolerance_m)
+            if along_position_tolerance_m is not None else None
+        )
+        self.along_speed_tolerance_mps = (
+            float(along_speed_tolerance_mps)
+            if along_speed_tolerance_mps is not None else None
+        )
+        self.tilt_tolerance_deg = float(tilt_tolerance_deg)
+        self.hold_duration_s = float(hold_duration_s)
+        self.timeout_s = float(timeout_s)
+        self.active = False
+        self.started_at_s: Optional[float] = None
+        self.within_since_s: Optional[float] = None
+        self.hold_east = 0.0
+        self.hold_north = 0.0
+        self.hold_up = 0.0
+        self.axis_east = 1.0
+        self.axis_north = 0.0
+        self.anisotropic = False
+        self.leg_index = -1
+        self.target_index = 0
+        self.last_along_error_m = 0.0
+        self.last_cross_error_m = 0.0
+        self.last_along_vel_mps = 0.0
+        self.last_cross_vel_mps = 0.0
+        self.total_entries = 0
+        self.settled_count = 0
+        self.timeout_count = 0
+        self.total_dwell_s = 0.0
+
+    def begin(
+        self, now_s: float, sample: MotionSample, leg_index: int,
+        direction_enu: Optional[Tuple[float, float]] = None,
+    ) -> None:
+        """Start holding at the entry point of an upcoming WORK leg."""
+        if not self.enabled:
+            return
+        self.active = True
+        self.started_at_s = now_s
+        self.within_since_s = None
+        self.hold_east = sample.east
+        self.hold_north = sample.north
+        self.hold_up = sample.up
+        self.anisotropic = False
+        self.axis_east = 1.0
+        self.axis_north = 0.0
+        if (direction_enu is not None
+                and (self.along_position_tolerance_m is not None
+                     or self.along_speed_tolerance_mps is not None)):
+            norm = math.hypot(direction_enu[0], direction_enu[1])
+            if norm > 1.0e-9:
+                self.axis_east = direction_enu[0] / norm
+                self.axis_north = direction_enu[1] / norm
+                self.anisotropic = True
+        self.leg_index = leg_index
+        self.target_index = sample.target_index
+        self.last_along_error_m = 0.0
+        self.last_cross_error_m = 0.0
+        self.last_along_vel_mps = 0.0
+        self.last_cross_vel_mps = 0.0
+        self.total_entries += 1
+
+    def hold_sample(self) -> MotionSample:
+        """Return a stationary SETTLE reference at the active WORK entry."""
+        return MotionSample(
+            self.hold_east, self.hold_north, self.hold_up,
+            0.0, 0.0, 0.0, 0.0, "SETTLE", self.target_index, False,
+        )
+
+    def update(
+        self, now_s: float, east: float, north: float,
+        ve: float, vn: float, tilt_deg: Optional[float],
+    ) -> Optional[str]:
+        """Evaluate vehicle convergence; return 'settled', 'timeout', or None."""
+        if not self.active or self.started_at_s is None:
+            return None
+        de = east - self.hold_east
+        dn = north - self.hold_north
+        ux, uy = self.axis_east, self.axis_north
+        nx, ny = -uy, ux
+        self.last_along_error_m = de * ux + dn * uy
+        self.last_cross_error_m = de * nx + dn * ny
+        self.last_along_vel_mps = ve * ux + vn * uy
+        self.last_cross_vel_mps = ve * nx + vn * ny
+        tilt_ok = tilt_deg is None or tilt_deg <= self.tilt_tolerance_deg
+        if self.anisotropic:
+            along_pos_lim = (
+                self.along_position_tolerance_m
+                if self.along_position_tolerance_m is not None
+                else self.position_tolerance_m
+            )
+            along_vel_lim = (
+                self.along_speed_tolerance_mps
+                if self.along_speed_tolerance_mps is not None
+                else self.speed_tolerance_mps
+            )
+            within = (
+                abs(self.last_cross_error_m) <= self.position_tolerance_m
+                and abs(self.last_along_error_m) <= along_pos_lim
+                and abs(self.last_cross_vel_mps) <= self.speed_tolerance_mps
+                and abs(self.last_along_vel_mps) <= along_vel_lim
+                and tilt_ok
+            )
+        else:
+            pos_error = math.hypot(de, dn)
+            speed = math.hypot(ve, vn)
+            within = (
+                pos_error <= self.position_tolerance_m
+                and speed <= self.speed_tolerance_mps
+                and tilt_ok
+            )
+        if within:
+            if self.within_since_s is None:
+                self.within_since_s = now_s
+            if now_s - self.within_since_s >= self.hold_duration_s - 1.0e-9:
+                self.total_dwell_s += max(0.0, now_s - self.started_at_s)
+                self.settled_count += 1
+                self.active = False
+                self.started_at_s = None
+                self.within_since_s = None
+                return "settled"
+        else:
+            self.within_since_s = None
+
+        if now_s - self.started_at_s >= self.timeout_s - 1.0e-9:
+            self.total_dwell_s += max(0.0, now_s - self.started_at_s)
+            self.timeout_count += 1
+            self.active = False
+            self.started_at_s = None
+            self.within_since_s = None
+            return "timeout"
+        return None
 
 
 @dataclass(frozen=True)

@@ -3,7 +3,8 @@
 import math
 
 from agri_replant_bridge.mission_control import (
-    DropScheduler, MissionWaypoint, RouteFollower, build_flyby_route,
+    DropScheduler, MissionWaypoint, RouteFollower, WorkEntrySettlingGate,
+    build_flyby_route, scurve7_duration,
 )
 import pytest
 
@@ -294,3 +295,290 @@ def test_adjacent_30cm_row_mixup_is_rejected_while_long_gradual_bow_passes():
         max_row_local_slope=0.5, max_work_step_lateral_jump=0.15)
     assert [pt.node_id for pt in execution if pt.kind == "service"] == [
         "G1", "G2", "G3", "G4"]
+
+
+def test_route_follower_stops_at_work_entry_boundary_and_settling_gate_holds():
+    raw = [
+        MissionWaypoint(0, "DEPOT", "depot", -1, -2.0, 0.0, 2.0),
+        MissionWaypoint(1, "R1_A", "service", 1, 1.0, 1.5, 2.0),
+        MissionWaypoint(2, "DEPOT", "depot", -1, -2.0, 0.0, 2.0),
+    ]
+    route = build_flyby_route(
+        raw, 0.1, -2.0, 2.0, preserve_order=True, work_gap_threshold=0.5)
+    follower = RouteFollower(route, 0.3, 2.0, 0.5, 2.0, 2.0, 1.0, 0.5, 4.0)
+    assert follower.legs[0].phase == "TRANSIT"
+    assert follower.legs[1].phase == "WORK"
+
+    # Advance across the TRANSIT->WORK boundary with stop_before_work=True.
+    for _ in range(500):
+        sample = follower.advance(0.05, stop_before_work=True)
+        if follower.leg_index == 1:
+            break
+    assert follower.leg_index == 1
+    assert follower.leg_time == 0.0
+    assert sample.phase == "WORK"
+    assert math.isclose(sample.east, 0.9, abs_tol=1e-9)
+    assert math.isclose(sample.north, 1.5, abs_tol=1e-9)
+    assert sample.ve == 0.0 and sample.vn == 0.0
+
+    # Gate rejects tilted apex (even when speed momentarily crosses zero) and
+    # only releases after pos/vel/tilt stay within tolerance for hold_duration_s.
+    gate = WorkEntrySettlingGate(
+        enabled=True,
+        position_tolerance_m=0.03,
+        speed_tolerance_mps=0.05,
+        tilt_tolerance_deg=2.5,
+        hold_duration_s=0.20,
+        timeout_s=2.0,
+    )
+    gate.begin(10.0, sample, follower.leg_index)
+    assert gate.active
+    hold = gate.hold_sample()
+    assert hold.phase == "SETTLE"
+    assert hold.ve == 0.0 and hold.vn == 0.0
+
+    # Apex: small speed (0.02), small pos error (0.02), but still tilted 4.3 deg!
+    assert gate.update(10.05, 0.92, 1.50, 0.01, -0.02, 4.3) is None
+    assert gate.active
+    # Rebound: tilt drops below 2.5 deg, but speed spikes to 0.12 m/s!
+    assert gate.update(10.15, 0.91, 1.48, 0.00, -0.12, 1.5) is None
+    assert gate.active
+    # Converged, but hold window resets on a brief perturbation before 0.20 s.
+    assert gate.update(10.30, 0.91, 1.51, 0.01, -0.01, 1.0) is None
+    assert gate.update(10.40, 0.91, 1.51, 0.01, -0.01, 1.0) is None
+    assert gate.update(10.45, 0.94, 1.51, 0.01, -0.01, 1.0) is None  # pos=0.04>0.03
+    assert gate.active
+    # Continuous steady window [10.50 .. 10.70] releases cleanly.
+    assert gate.update(10.50, 0.905, 1.505, 0.01, -0.01, 0.8) is None
+    assert gate.update(10.60, 0.905, 1.502, 0.01, -0.01, 0.8) is None
+    assert gate.update(10.70, 0.903, 1.501, 0.01, 0.00, 0.7) == "settled"
+    assert not gate.active
+    assert gate.settled_count == 1
+    assert gate.timeout_count == 0
+    assert math.isclose(gate.total_dwell_s, 0.70, abs_tol=1e-6)
+
+
+def test_settling_gate_timeout_prevents_deadlock_under_sustained_disturbance():
+    sample = RouteFollower(
+        [
+            MissionWaypoint(0, "DEPOT", "depot", -1, 0.0, 0.0, 2.0),
+            MissionWaypoint(1, "END", "depot", -1, 1.0, 0.0, 2.0),
+        ],
+        0.3, 2.0, 0.5, 2.0, 2.0, 1.0, 0.5, 4.0,
+    ).sample()
+    gate = WorkEntrySettlingGate(
+        enabled=True,
+        position_tolerance_m=0.03,
+        speed_tolerance_mps=0.05,
+        tilt_tolerance_deg=2.5,
+        hold_duration_s=0.20,
+        timeout_s=1.5,
+    )
+    gate.begin(20.0, sample, 1)
+    assert gate.update(21.0, 0.08, 0.05, 0.01, 0.01, 4.0) is None
+    assert gate.active
+    assert gate.update(21.5, 0.08, 0.05, 0.01, 0.01, 4.0) == "timeout"
+    assert not gate.active
+    assert gate.timeout_count == 1
+    assert gate.settled_count == 0
+    assert math.isclose(gate.total_dwell_s, 1.5, abs_tol=1e-6)
+
+
+def test_anisotropic_settling_gate_tolerates_along_row_lag_but_blocks_cross_row_error():
+    raw = [
+        MissionWaypoint(0, "DEPOT", "depot", -1, -2.0, 0.0, 2.0),
+        MissionWaypoint(1, "R1_A", "service", 1, 1.0, 1.5, 2.0),
+        MissionWaypoint(2, "DEPOT", "depot", -1, -2.0, 0.0, 2.0),
+    ]
+    route = build_flyby_route(
+        raw, 0.1, -2.0, 2.0, preserve_order=True, work_gap_threshold=0.5)
+    follower = RouteFollower(route, 0.3, 2.0, 0.5, 2.0, 2.0, 1.0, 0.5, 4.0)
+    for _ in range(500):
+        sample = follower.advance(0.05, stop_before_work=True)
+        if follower.leg_index == 1:
+            break
+    tangent = follower.leg_entry_tangent(follower.leg_index)
+    assert math.isclose(tangent[0], 1.0, abs_tol=1e-9)
+    assert math.isclose(tangent[1], 0.0, abs_tol=1e-9)
+
+    gate = WorkEntrySettlingGate(
+        enabled=True,
+        position_tolerance_m=0.025,
+        speed_tolerance_mps=0.04,
+        tilt_tolerance_deg=2.5,
+        hold_duration_s=0.20,
+        timeout_s=2.5,
+        along_position_tolerance_m=0.10,
+        along_speed_tolerance_mps=0.12,
+    )
+    gate.begin(30.0, sample, follower.leg_index, direction_enu=tangent)
+    assert gate.anisotropic
+
+    # Cross-track error (3.5 cm > 2.5 cm) must keep gate closed even with tiny along error.
+    assert gate.update(30.05, 0.90, 1.535, 0.02, 0.01, 0.5) is None
+    assert gate.active
+    # Cross-track velocity (0.06 m/s > 0.04 m/s) must also keep gate closed.
+    assert gate.update(30.10, 0.90, 1.51, 0.02, 0.06, 0.5) is None
+    assert gate.active
+    # Excessive along-track overshoot (11 cm > 10 cm lead-in) must keep gate closed.
+    assert gate.update(30.15, 1.01, 1.51, 0.02, 0.01, 0.5) is None
+    assert gate.active
+    # Harmless along-row offset (7 cm <= 10 cm) + along-row drift (0.09 m/s <= 0.12 m/s)
+    # with clean cross-track (1.2 cm, 0.01 m/s) and level tilt (0.6 deg) must settle!
+    assert gate.update(30.20, 0.97, 1.512, 0.09, 0.01, 0.6) is None
+    assert gate.update(30.30, 0.97, 1.510, 0.08, 0.01, 0.5) is None
+    assert gate.update(30.40, 0.97, 1.508, 0.07, 0.01, 0.4) == "settled"
+    assert not gate.active
+    assert gate.settled_count == 1
+    assert math.isclose(gate.last_along_error_m, 0.07, abs_tol=1e-6)
+    assert math.isclose(gate.last_cross_error_m, 0.008, abs_tol=1e-6)
+
+    # Also verify North-axis row (rotated 90 deg) swaps along/cross properly.
+    north_raw = [
+        MissionWaypoint(0, "DEPOT", "depot", -1, -1.0, -1.0, 2.0),
+        MissionWaypoint(1, "N1", "service", 2, 2.0, 1.0, 2.0),
+        MissionWaypoint(2, "DEPOT", "depot", -1, -1.0, -1.0, 2.0),
+    ]
+    north_route = build_flyby_route(
+        north_raw, 0.1, -1.0, 2.0, preserve_order=True, row_axis="north",
+        work_gap_threshold=0.5)
+    nf = RouteFollower(north_route, 0.3, 2.0, 0.5, 2.0, 2.0, 1.0, 0.5, 4.0)
+    for _ in range(500):
+        ns = nf.advance(0.05, stop_before_work=True)
+        if nf.leg_index == 1:
+            break
+    nt = nf.leg_entry_tangent(nf.leg_index)
+    assert math.isclose(nt[0], 0.0, abs_tol=1e-9)
+    assert math.isclose(nt[1], 1.0, abs_tol=1e-9)
+    gate.begin(40.0, ns, nf.leg_index, direction_enu=nt)
+    # 7 cm along North (ns.north + 0.07), 1 cm cross East (ns.east + 0.01) -> settles!
+    assert gate.update(40.0, ns.east + 0.01, ns.north + 0.07, 0.01, 0.08, 0.5) is None
+    assert gate.update(40.2, ns.east + 0.01, ns.north + 0.07, 0.01, 0.08, 0.5) == "settled"
+    assert not gate.active
+
+
+def test_scurve7_straight_and_curved_bounds_with_zero_accel_cruise():
+    # Verify all 4 S-curve duration regimes against analytical closed forms
+    # 1) Long cruise (10m WORK, gz_5620): v=0.3, a=0.35, j=1.0 -> T_ramp=1.20714s, T=34.5405s
+    assert math.isclose(scurve7_duration(10.0, 0.3, 0.35, 1.0),
+                        10.0 / 0.3 + 0.3 / 0.35 + 0.35 / 1.0, rel_tol=1e-6)
+    # 2) Long cruise (20m TRANSIT, gz_5620): v=2.0, a=1.0, j=1.5 -> T=12.6667s
+    assert math.isclose(scurve7_duration(20.0, 2.0, 1.0, 1.5),
+                        20.0 / 2.0 + 2.0 / 1.0 + 1.0 / 1.5, rel_tol=1e-6)
+    # 3) Short double-triangular jerk (0.05m): L = 2*j*tj^3 -> T = 4*(L/(2j))^(1/3)
+    assert math.isclose(scurve7_duration(0.05, 0.3, 0.35, 1.0),
+                        4.0 * ((0.05 / 2.0) ** (1.0 / 3.0)), rel_tol=1e-6)
+    # 4) Triangular accel + cruise (v*j < a^2): v=0.2, a=1.0, j=1.0 -> tj=sqrt(0.2)
+    assert math.isclose(scurve7_duration(2.0, 0.2, 1.0, 1.0),
+                        2.0 / 0.2 + 2.0 * math.sqrt(0.2), rel_tol=1e-6)
+
+    # Full curved-row + straight-row gz_5620 simulation under scurve7:
+    # must strictly honor v/a/j limits, achieve exact a=0 steady cruise on long
+    # work segments, beat quintic duration decisively, and fire 100% of targets.
+    raw = [
+        MissionWaypoint(0, "DEPOT", "depot", -1, -3.5, 0.0, 2.0),
+        MissionWaypoint(1, "S1", "service", 1, 0.20, 0.000, 2.0),
+        MissionWaypoint(2, "S2", "service", 1, 1.50, 0.030, 2.0),
+        MissionWaypoint(3, "S3", "service", 1, 2.80, 0.065, 2.0),
+        MissionWaypoint(4, "S4", "service", 1, 4.10, 0.080, 2.0),
+        MissionWaypoint(5, "S5", "service", 1, 5.40, 0.085, 2.0),
+        MissionWaypoint(6, "R2_1", "service", 2, 5.40, 0.600, 2.0),
+        MissionWaypoint(7, "R2_2", "service", 2, 3.80, 0.600, 2.0),
+        MissionWaypoint(8, "R2_3", "service", 2, 2.20, 0.600, 2.0),
+        MissionWaypoint(9, "R2_4", "service", 2, 0.60, 0.600, 2.0),
+        MissionWaypoint(10, "DEPOT", "depot", -1, -3.5, 0.0, 2.0),
+    ]
+    route = build_flyby_route(
+        raw, 0.1, -3.5, 8.0, preserve_order=True, row_axis="east",
+        work_gap_threshold=1.74, max_row_lateral_span=0.5)
+    f_quintic = RouteFollower(
+        route, 0.3, 2.0, 0.35, 1.0, 1.0, 1.0, 0.8, 1.5,
+        trajectory_profile="quintic")
+    f_scurve = RouteFollower(
+        route, 0.3, 2.0, 0.35, 1.0, 1.0, 1.0, 0.8, 1.5,
+        trajectory_profile="scurve7")
+    dur_q = sum(leg.duration for leg in f_quintic.legs)
+    dur_s = sum(leg.duration for leg in f_scurve.legs)
+    assert dur_s < 0.72 * dur_q  # S-curve saves >28% motion time
+
+    scheduler = DropScheduler(route, 0, 0, 0.04, 0.25, 0.45, 6.0)
+    previous = f_scurve.sample()
+    events = []
+    zero_accel_straight_samples = 0
+    now_s = 0.0
+    dt = 0.05
+    for _ in range(5000):
+        sample = f_scurve.sample()
+        speed = math.hypot(sample.ve, sample.vn)
+        accel = math.hypot(sample.ae, sample.an)
+        if sample.phase == "WORK":
+            assert speed <= 0.300001
+            assert accel <= 0.350001
+            if previous.phase == "WORK":
+                assert math.hypot(sample.ae - previous.ae,
+                                  sample.an - previous.an) / dt <= 1.08
+            if route[sample.target_index].row_id == 2 and accel < 1e-6 and speed > 0.299:
+                zero_accel_straight_samples += 1
+        elif sample.phase == "TRANSIT":
+            assert speed <= 2.000001
+            assert accel <= 1.000001
+            if previous.phase == "TRANSIT":
+                assert math.hypot(sample.ae - previous.ae,
+                                  sample.an - previous.an) / dt <= 1.58
+        row = route[sample.target_index].row_id if sample.phase == "WORK" else None
+        events.extend(scheduler.evaluate(
+            now_s, sample.east, sample.north, sample.up,
+            sample.ve, sample.vn, 0.0, row, sample.complete))
+        previous = sample
+        if sample.complete:
+            break
+        f_scurve.advance(dt)
+        now_s += dt
+    assert sample.complete
+    assert zero_accel_straight_samples >= 250  # long steady 0-accel cruise!
+    assert [(ev.kind, ev.waypoint.node_id) for ev in events] == [
+        ("FIRE", "S1"), ("FIRE", "S2"), ("FIRE", "S3"), ("FIRE", "S4"),
+        ("FIRE", "S5"), ("FIRE", "R2_1"), ("FIRE", "R2_2"),
+        ("FIRE", "R2_3"), ("FIRE", "R2_4"),
+    ]
+
+
+def test_scurve7_lateral_accel_limit_slows_sharp_bend_but_preserves_straight_cruise():
+    # Sharp gentle-bend inflection matching Z2_R18_P0426 (max_kappa ~0.77/m) + straight row
+    raw = [
+        MissionWaypoint(0, "DEPOT", "depot", -1, -2.0, 0.0, 2.0),
+        MissionWaypoint(1, "B1", "service", 1, 0.50, 0.000, 2.0),
+        MissionWaypoint(2, "B2", "service", 1, 0.91, -0.014, 2.0),
+        MissionWaypoint(3, "B3", "service", 1, 1.12, 0.000, 2.0),
+        MissionWaypoint(4, "B4", "service", 1, 1.77, 0.034, 2.0),
+        MissionWaypoint(5, "ST1", "service", 2, 1.77, 0.600, 2.0),
+        MissionWaypoint(6, "ST2", "service", 2, 0.50, 0.600, 2.0),
+        MissionWaypoint(7, "DEPOT", "depot", -1, -2.0, 0.0, 2.0),
+    ]
+    route = build_flyby_route(
+        raw, 0.1, -2.0, 4.0, preserve_order=True, row_axis="east",
+        work_gap_threshold=1.74, max_row_lateral_span=0.5)
+    f_unlim = RouteFollower(
+        route, 0.3, 2.0, 0.20, 0.70, 0.50, 1.0, 0.8, 0.80,
+        trajectory_profile="scurve7", work_lateral_accel_limit=0.0)
+    f_lat = RouteFollower(
+        route, 0.3, 2.0, 0.20, 0.70, 0.50, 1.0, 0.8, 0.80,
+        trajectory_profile="scurve7", work_lateral_accel_limit=0.025)
+
+    w_unlim = [leg for leg in f_unlim.legs if leg.phase == "WORK"]
+    w_lat = [leg for leg in f_lat.legs if leg.phase == "WORK"]
+    # Curved row 1 must slow down to honor a_lat <= 0.025 m/s^2
+    assert w_lat[0].duration > w_unlim[0].duration + 1.0
+    # Straight row 2 must have zero slowdown!
+    assert math.isclose(w_lat[1].duration, w_unlim[1].duration, abs_tol=1e-9)
+
+    # Verify actual sampled centripetal accel on curved row 1 stays <= 0.0251 m/s^2
+    max_lat_a = 0.0
+    while not f_lat.sample().complete:
+        s = f_lat.sample()
+        if s.phase == "WORK" and route[s.target_index].row_id == 1:
+            vm = math.hypot(s.ve, s.vn)
+            if vm > 1e-4:
+                max_lat_a = max(max_lat_a, abs(s.ve * s.an - s.vn * s.ae) / vm)
+        f_lat.advance(0.05)
+    assert max_lat_a <= 0.0252

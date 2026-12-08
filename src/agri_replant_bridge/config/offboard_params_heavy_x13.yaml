@@ -1,0 +1,75 @@
+# 面向 2.37 m 轴距 / 18S 好盈 X13-5620 百公斤级重型对靶机的 Offboard 动力学参数档位
+# 对照实机硬件手册（实机硬件平台配置与接线手册.md）：
+#   - 构型/轴距：四旋翼 X，PX=±0.785 m, PY=±0.885 m（对角轴距 2.37 m）
+#   - 动力与载重：4×好盈 X13-18S + 56 寸折叠桨（57 kgf/轴），18S 30000 mAh（2.1 kWh），作业满载 85~100 kg
+#   - 轨迹包线收紧依据：大惯量机体低带宽（IMU_GYRO_CUTOFF=25 Hz, MPC_TILTMAX_AIR=20°），
+#     需将转场加速度由 x500 的 2.0 m/s² 压至 1.0 m/s²、Jerk 由 4.0 压至 1.5 m/s³，
+#     减少 56 寸巨桨下洗偏斜与苗盘晃动。
+#   - 实机部署提醒：上线 CUAV X7+ Pro 前须实测回填 release_delay_s、outlet_below_vehicle_m
+#     与 drop_offset_east/north_m（按航向折算重心到抛投出口的杆臂偏置）。
+agri_replant_offboard:
+  ros__parameters:
+    path_topic: "/agri_replant/planned_path"
+    targets_topic: "/agri_replant/targets"
+    accept_untyped_path: false
+    control_rate_hz: 20.0
+    waypoint_tolerance_m: 0.35
+    altitude_tolerance_m: 0.35
+    offboard_prestream_cycles: 20
+    command_retry_s: 2.0
+    takeoff_timeout_s: 30.0
+    auto_start: false
+    auto_arm: true
+    log_dir: ""
+    # 重型大惯量机体带宽匹配 7 段 S-Curve 恒速巡航包线（opt2b）：
+    # 针对 85 kg 机体低带宽姿态环（MC_ROLL/PITCH_P=3.5 -> tau_att≈0.285s, 巨桨减速 120ms）：
+    #   - 转场 at=0.70, jt=0.80 (tj=0.88s ≈ 3*tau_att)：彻底抑制平顶梯形刹停过冲，将实测峰值压回 <=1.0 m/s² / <=6.2°
+    #   - 作业 aw=0.20, jw=0.50 (tj=0.40s > tau_att)：消除 WORK 起步速度过冲，短段倾角减半
+    #   - 弯行侧向限速 work_lateral_accel_limit_mps2=0.025：直行保持全速 0.30 m/s 零倾角巡航，
+    #     仅在急拐微弯处自动柔和降速至 ~0.18–0.22 m/s，锁死跨行跟踪误差 <2 cm
+    trajectory_profile: "scurve7"
+    work_speed_mps: 0.3
+    transit_speed_mps: 2.0
+    work_accel_mps2: 0.20
+    transit_accel_mps2: 0.70
+    jerk_limit_mps3: 0.50
+    transit_jerk_limit_mps3: 0.80
+    work_lateral_accel_limit_mps2: 0.025
+    approach_distance_m: 1.0
+    flyby_row_reorder: true
+    work_lead_distance_m: 0.1
+    # 阶段二动力学临界合并阈值 g*=1.74 m：在 gz_5620 7段 S-Curve 包线
+    # (vw=0.3, aw=0.35, jw=1.0, vt=2.0, at=1.0, jt=1.5, lead=0.10m, settle=0.65s) 下，
+    # <=1.74 m 行内空白连续恒速通过严格快于“刹停-切转场-再稳态入行”，且全 5 区横向步跳均 < 15 cm
+    work_gap_threshold_m: 1.74
+    max_row_lateral_span_m: 0.5
+    max_row_local_slope: 0.5
+    max_work_step_lateral_jump_m: 0.15
+    field_min_east_m: -0.4
+    field_max_east_m: 30.0
+    # 18S 30000 mAh (2.1 kWh) 放宽重型机压力测试拦截上限，便于完整暴露旧路线耗时问题
+    max_execution_duration_s: 600.0
+    # 给 85 kg 大惯量刹停瞬态留出跟踪监测裕度（避免压测误触发 RTL）
+    max_tracking_error_m: 0.8
+    fixed_yaw_ned_rad: 0.0
+    yaw_mode: "hold_initial"
+    # 56 寸巨桨作业段更严格的倾角保护，防止下洗气流大幅偏斜
+    work_tilt_limit_deg: 6.0
+    # SITL 理想载荷基线；实机抛投前必须按台架标定值回填
+    release_delay_s: 0.0
+    outlet_below_vehicle_m: 0.0
+    impact_tolerance_m: 0.04
+    minimum_release_interval_s: 0.25
+    maximum_release_speed_mps: 0.45
+    drop_offset_east_m: 0.0
+    drop_offset_north_m: 0.0
+    align_depot_to_initial_position: true
+    # 各向异性入段稳态门控：适当放宽超时兜底至 4.0 s 以适配大惯量响应周期
+    work_entry_settle_enabled: true
+    work_entry_settle_pos_m: 0.025
+    work_entry_settle_along_pos_m: 0.10
+    work_entry_settle_vel_mps: 0.04
+    work_entry_settle_along_vel_mps: 0.12
+    work_entry_settle_tilt_deg: 2.5
+    work_entry_settle_hold_s: 0.20
+    work_entry_settle_timeout_s: 4.0

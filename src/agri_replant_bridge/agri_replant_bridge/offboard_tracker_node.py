@@ -26,7 +26,8 @@ from rclpy.qos import (
     ReliabilityPolicy,
 )
 from .mission_control import (
-    DropScheduler, MissionWaypoint, RouteFollower, build_flyby_route,
+    DropScheduler, MissionWaypoint, RouteFollower, WorkEntrySettlingGate,
+    build_flyby_route,
 )
 
 
@@ -76,6 +77,8 @@ class OffboardTrackerNode(Node):
         self.declare_parameter("transit_accel_mps2", 1.0)
         self.declare_parameter("jerk_limit_mps3", 2.0)
         self.declare_parameter("transit_jerk_limit_mps3", 4.0)
+        self.declare_parameter("trajectory_profile", "quintic")
+        self.declare_parameter("work_lateral_accel_limit_mps2", 0.0)
         self.declare_parameter("approach_distance_m", 1.0)
         self.declare_parameter("flyby_row_reorder", True)
         self.declare_parameter("flyby_preserve_order", False)
@@ -101,6 +104,15 @@ class OffboardTrackerNode(Node):
         self.declare_parameter("maximum_release_speed_mps", 0.45)
         self.declare_parameter("drop_offset_east_m", 0.0)
         self.declare_parameter("drop_offset_north_m", 0.0)
+        self.declare_parameter("align_depot_to_initial_position", True)
+        self.declare_parameter("work_entry_settle_enabled", True)
+        self.declare_parameter("work_entry_settle_pos_m", 0.025)
+        self.declare_parameter("work_entry_settle_along_pos_m", 0.10)
+        self.declare_parameter("work_entry_settle_vel_mps", 0.04)
+        self.declare_parameter("work_entry_settle_along_vel_mps", 0.12)
+        self.declare_parameter("work_entry_settle_tilt_deg", 2.5)
+        self.declare_parameter("work_entry_settle_hold_s", 0.20)
+        self.declare_parameter("work_entry_settle_timeout_s", 2.5)
 
         self.path_topic = str(self.get_parameter("path_topic").value)
         self.targets_topic = str(self.get_parameter("targets_topic").value)
@@ -127,6 +139,10 @@ class OffboardTrackerNode(Node):
         self.jerk_limit_mps3 = float(self.get_parameter("jerk_limit_mps3").value)
         self.transit_jerk_limit_mps3 = float(
             self.get_parameter("transit_jerk_limit_mps3").value)
+        self.trajectory_profile = str(
+            self.get_parameter("trajectory_profile").value).strip().lower() or "quintic"
+        self.work_lateral_accel_limit_mps2 = float(
+            self.get_parameter("work_lateral_accel_limit_mps2").value)
         self.approach_distance_m = float(self.get_parameter("approach_distance_m").value)
         self.flyby_row_reorder = bool(
             self.get_parameter("flyby_row_reorder").value)
@@ -170,6 +186,24 @@ class OffboardTrackerNode(Node):
             self.get_parameter("drop_offset_east_m").value)
         self.drop_offset_north_m = float(
             self.get_parameter("drop_offset_north_m").value)
+        self.align_depot_to_initial_position = bool(
+            self.get_parameter("align_depot_to_initial_position").value)
+        self.work_entry_settle_enabled = bool(
+            self.get_parameter("work_entry_settle_enabled").value)
+        self.work_entry_settle_pos_m = float(
+            self.get_parameter("work_entry_settle_pos_m").value)
+        self.work_entry_settle_along_pos_m = float(
+            self.get_parameter("work_entry_settle_along_pos_m").value)
+        self.work_entry_settle_vel_mps = float(
+            self.get_parameter("work_entry_settle_vel_mps").value)
+        self.work_entry_settle_along_vel_mps = float(
+            self.get_parameter("work_entry_settle_along_vel_mps").value)
+        self.work_entry_settle_tilt_deg = float(
+            self.get_parameter("work_entry_settle_tilt_deg").value)
+        self.work_entry_settle_hold_s = float(
+            self.get_parameter("work_entry_settle_hold_s").value)
+        self.work_entry_settle_timeout_s = float(
+            self.get_parameter("work_entry_settle_timeout_s").value)
 
         if self.control_rate_hz < 2.0:
             raise ValueError("control_rate_hz 必须不小于 2 Hz")
@@ -248,6 +282,7 @@ class OffboardTrackerNode(Node):
         self.route_rejected = False
         self.route_meta: List[MissionWaypoint] = []
         self.follower = None
+        self.settle_gate = None
         self.drop_scheduler = None
         self.current_tilt_deg = None
         self.yaw_reference_ned = (
@@ -263,6 +298,9 @@ class OffboardTrackerNode(Node):
         self.current_ned = [0.0, 0.0, 0.0]
         self.current_velocity_ned = [0.0, 0.0, 0.0]
         self.got_position = False
+        self.px4_to_field_offset_east = 0.0
+        self.px4_to_field_offset_north = 0.0
+        self.depot_aligned = False
         self.nav_state = VehicleStatus.NAVIGATION_STATE_MAX
         self.armed = False
         self.prestream_count = 0
@@ -491,13 +529,18 @@ class OffboardTrackerNode(Node):
             self.route_meta = []
             self.route_enu = []
             self.follower = None
+            self.settle_gate = None
             self.drop_scheduler = None
             return
         self._write_execution_route()
+        settle_state = (
+            "enabled" if self.work_entry_settle_enabled else "disabled")
         self.get_logger().info(
             f"Typed execution route loaded: {len(route)} waypoints, "
             f"{service_count} service targets, "
+            f"profile={self.trajectory_profile}, "
             f"drop events {'enabled' if self.drop_scheduler else 'disabled'}, "
+            f"work-entry settle {settle_state}, "
             f"estimated motion {motion_duration_s:.1f} s")
 
     def _write_execution_route(self) -> None:
@@ -521,7 +564,23 @@ class OffboardTrackerNode(Node):
             self.route_meta, self.work_speed_mps, self.transit_speed_mps,
             self.work_accel_mps2, self.transit_accel_mps2,
             self.jerk_limit_mps3, self.approach_distance_m,
-            self.max_tracking_error_m, self.transit_jerk_limit_mps3)
+            self.max_tracking_error_m, self.transit_jerk_limit_mps3,
+            trajectory_profile=self.trajectory_profile,
+            work_lateral_accel_limit=self.work_lateral_accel_limit_mps2)
+        self.settle_gate = WorkEntrySettlingGate(
+            enabled=self.work_entry_settle_enabled,
+            position_tolerance_m=self.work_entry_settle_pos_m,
+            speed_tolerance_mps=self.work_entry_settle_vel_mps,
+            tilt_tolerance_deg=self.work_entry_settle_tilt_deg,
+            hold_duration_s=self.work_entry_settle_hold_s,
+            timeout_s=self.work_entry_settle_timeout_s,
+            along_position_tolerance_m=(
+                self.work_entry_settle_along_pos_m
+                if self.work_entry_settle_along_pos_m > 0.0 else None),
+            along_speed_tolerance_mps=(
+                self.work_entry_settle_along_vel_mps
+                if self.work_entry_settle_along_vel_mps > 0.0 else None),
+        )
         self.drop_scheduler = None
         if self.flyby_row_reorder and any(
                 point.kind == "service" for point in self.route_meta):
@@ -560,16 +619,59 @@ class OffboardTrackerNode(Node):
         message.yawspeed = 0.0
         self.setpoint_pub.publish(message)
 
+    def _ensure_depot_alignment(self) -> None:
+        """Anchor planned DEPOT (route_enu[0]) to PX4's initial horizontal origin once."""
+        if self.depot_aligned or not self.route_enu or not self.got_position:
+            return
+        if self.align_depot_to_initial_position:
+            depot_east, depot_north, _ = self.route_enu[0]
+            init_px4_east = self.current_ned[1]
+            init_px4_north = self.current_ned[0]
+            self.px4_to_field_offset_east = depot_east - init_px4_east
+            self.px4_to_field_offset_north = depot_north - init_px4_north
+            self.get_logger().info(
+                "Depot origin aligned: field depot=(%.2f, %.2f) <-> "
+                "PX4 initial=(%.2f, %.2f), offset=(east=%.3f, north=%.3f) m"
+                % (
+                    depot_east,
+                    depot_north,
+                    init_px4_east,
+                    init_px4_north,
+                    self.px4_to_field_offset_east,
+                    self.px4_to_field_offset_north,
+                )
+            )
+        else:
+            self.px4_to_field_offset_east = 0.0
+            self.px4_to_field_offset_north = 0.0
+        self.depot_aligned = True
+
+    def _current_field_enu(self) -> Tuple[float, float, float]:
+        """Convert current PX4 local NED position into aligned field ENU."""
+        return (
+            self.current_ned[1] + self.px4_to_field_offset_east,
+            self.current_ned[0] + self.px4_to_field_offset_north,
+            -self.current_ned[2],
+        )
+
     def _publish_setpoint_enu(
             self, east: float, north: float, up: float,
             yaw_ned: float = None,
             velocity_enu: Tuple[float, float, float] = (0.0, 0.0, 0.0),
             acceleration_enu: Tuple[float, float, float] = (0.0, 0.0, 0.0)) -> None:
-        # ROS/agricultural map is ENU; PX4 local position setpoints are NED.
+        # ROS/agricultural map is ENU; PX4 local position setpoints are NED
+        # relative to PX4's EKF2 local origin (aligned to DEPOT when enabled).
+        px4_east = east - self.px4_to_field_offset_east
+        px4_north = north - self.px4_to_field_offset_north
         self._publish_setpoint_ned(
-            north, east, -up, yaw_ned,
+            px4_north, px4_east, -up, yaw_ned,
             (velocity_enu[1], velocity_enu[0], -velocity_enu[2]),
             (acceleration_enu[1], acceleration_enu[0], -acceleration_enu[2]))
+
+    def _active_reference_sample(self):
+        if self.settle_gate is not None and self.settle_gate.active:
+            return self.settle_gate.hold_sample()
+        return self.follower.sample() if self.follower else None
 
     def _publish_active_setpoint(self) -> None:
         if self.state in (
@@ -580,7 +682,7 @@ class OffboardTrackerNode(Node):
             point = self.route_enu[0]
             self._publish_setpoint_enu(*point)
         elif self.state == MissionState.MISSION:
-            sample = self.follower.sample()
+            sample = self._active_reference_sample()
             self._publish_setpoint_enu(
                 sample.east, sample.north, sample.up,
                 velocity_enu=(sample.ve, sample.vn, 0.0),
@@ -623,9 +725,7 @@ class OffboardTrackerNode(Node):
         self.state = MissionState.ABORT
 
     def _distance_to(self, point: RoutePoint) -> Tuple[float, float]:
-        east = self.current_ned[1]
-        north = self.current_ned[0]
-        up = -self.current_ned[2]
+        east, north, up = self._current_field_enu()
         horizontal = math.hypot(east - point[0], north - point[1])
         vertical = abs(up - point[2])
         return horizontal, vertical
@@ -633,13 +733,13 @@ class OffboardTrackerNode(Node):
     def _process_drop_decisions(self) -> None:
         if self.drop_scheduler is None:
             return
-        sample = self.follower.sample()
+        sample = self._active_reference_sample()
         active_row_id = (
             self.route_meta[sample.target_index].row_id
             if sample.phase == "WORK" else None)
+        field_east, field_north, field_up = self._current_field_enu()
         decisions = self.drop_scheduler.evaluate(
-            self._now_s(), self.current_ned[1], self.current_ned[0],
-            -self.current_ned[2],
+            self._now_s(), field_east, field_north, field_up,
             self.current_velocity_ned[1], self.current_velocity_ned[0],
             self.current_tilt_deg, active_row_id, sample.complete)
         for decision in decisions:
@@ -676,8 +776,8 @@ class OffboardTrackerNode(Node):
             self.drop_log_writer.writerow([
                 self._now_us(), decision.kind, point.target_id, point.node_id,
                 f"{point.east:.4f}", f"{point.north:.4f}",
-                f"{self.current_ned[1]:.4f}",
-                f"{self.current_ned[0]:.4f}",
+                f"{field_east:.4f}",
+                f"{field_north:.4f}",
                 f"{math.hypot(*self.current_velocity_ned[:2]):.4f}",
                 f"{self.current_tilt_deg:.3f}"
                 if self.current_tilt_deg is not None else "",
@@ -721,6 +821,7 @@ class OffboardTrackerNode(Node):
                     self.get_logger().info("Waiting for route and PX4 local position")
                     self.wait_message_printed = True
                 return
+            self._ensure_depot_alignment()
             if not self.auto_start:
                 if not self.manual_message_printed:
                     self.get_logger().info(
@@ -783,10 +884,11 @@ class OffboardTrackerNode(Node):
             if self.nav_state != VehicleStatus.NAVIGATION_STATE_OFFBOARD:
                 self._abort_to_rtl("PX4 left Offboard mode")
                 return
-            current_reference = self.follower.sample()
+            current_reference = self._active_reference_sample()
+            field_east, field_north, _ = self._current_field_enu()
             tracking_error = math.hypot(
-                current_reference.east - self.current_ned[1],
-                current_reference.north - self.current_ned[0])
+                current_reference.east - field_east,
+                current_reference.north - field_north)
             if tracking_error > self.max_tracking_error_m:
                 if self.tracking_violation_since_s is None:
                     self.tracking_violation_since_s = now_s
@@ -813,7 +915,52 @@ class OffboardTrackerNode(Node):
                 self.work_tilt_violation_since_s = None
             elapsed = now_s - self.last_motion_update_s
             self.last_motion_update_s = now_s
-            sample = self.follower.advance(max(0.0, min(0.25, elapsed)))
+            if self.settle_gate is not None and self.settle_gate.active:
+                outcome = self.settle_gate.update(
+                    now_s, field_east, field_north,
+                    self.current_velocity_ned[1],
+                    self.current_velocity_ned[0],
+                    self.current_tilt_deg)
+                if outcome == "timeout":
+                    tilt_text = (
+                        f"{self.current_tilt_deg:.2f}"
+                        if self.current_tilt_deg is not None else "n/a")
+                    self.get_logger().warn(
+                        "Work-entry settling timed out after %.2f s at "
+                        "waypoint %d (cross=%+.3f m, along=%+.3f m, "
+                        "v_cross=%+.3f m/s, v_along=%+.3f m/s, tilt=%s deg)"
+                        % (
+                            self.work_entry_settle_timeout_s,
+                            self.settle_gate.target_index,
+                            self.settle_gate.last_cross_error_m,
+                            self.settle_gate.last_along_error_m,
+                            self.settle_gate.last_cross_vel_mps,
+                            self.settle_gate.last_along_vel_mps,
+                            tilt_text,
+                        ))
+                sample = self._active_reference_sample()
+            else:
+                prev_leg_index = self.follower.leg_index
+                prev_phase = current_reference.phase
+                stop_before_work = (
+                    self.settle_gate is not None and self.settle_gate.enabled)
+                sample = self.follower.advance(
+                    max(0.0, min(0.25, elapsed)),
+                    stop_before_work=stop_before_work)
+                if (stop_before_work
+                        and self.follower.leg_index != prev_leg_index
+                        and prev_phase != "WORK"
+                        and sample.phase == "WORK"):
+                    self.settle_gate.begin(
+                        now_s, sample, self.follower.leg_index,
+                        direction_enu=self.follower.leg_entry_tangent(
+                            self.follower.leg_index))
+                    self.settle_gate.update(
+                        now_s, field_east, field_north,
+                        self.current_velocity_ned[1],
+                        self.current_velocity_ned[0],
+                        self.current_tilt_deg)
+                    sample = self._active_reference_sample()
             self.waypoint_index = min(sample.target_index,
                                       len(self.route_enu) - 1)
             self._process_drop_decisions()
@@ -822,12 +969,22 @@ class OffboardTrackerNode(Node):
             if (sample.complete and horizontal <= self.waypoint_tolerance_m
                     and vertical <= self.altitude_tolerance_m
                     and speed_xy <= 0.2):
+                settle_summary = ""
+                if self.settle_gate is not None and self.settle_gate.enabled:
+                    settle_summary = (
+                        "; settles=%d (timeouts=%d, dwell=%.1f s)"
+                        % (
+                            self.settle_gate.total_entries,
+                            self.settle_gate.timeout_count,
+                            self.settle_gate.total_dwell_s,
+                        ))
                 self.get_logger().info(
-                    "Route complete; drops commanded=%d missed=%d feedback=%d; "
-                    "requesting land" % (
+                    "Route complete; drops commanded=%d missed=%d "
+                    "feedback=%d%s; requesting land" % (
                         len(self.drop_commanded_ids),
                         len(self.drop_missed_ids),
-                        len(self.drop_feedback_ids)))
+                        len(self.drop_feedback_ids),
+                        settle_summary))
                 self._send_vehicle_command(
                     VehicleCommand.VEHICLE_CMD_NAV_LAND)
                 self.state = MissionState.LANDING
@@ -844,10 +1001,12 @@ class OffboardTrackerNode(Node):
                 self.get_logger().info("Mission complete and vehicle disarmed")
 
     def _write_log_row(self) -> None:
-        reference = self.follower.sample() if self.follower else None
+        reference = self._active_reference_sample()
+        field_east, field_north, field_up = self._current_field_enu()
+        logged_ned = [field_north, field_east, -field_up]
         self.log_writer.writerow([
             self._now_us(), self.state, self.waypoint_index,
-            *[f"{value:.4f}" for value in self.current_ned],
+            *[f"{value:.4f}" for value in logged_ned],
             *[f"{value:.4f}" for value in self.current_velocity_ned],
             self.nav_state, int(self.armed),
             reference.phase if self.state == MissionState.MISSION else "",
