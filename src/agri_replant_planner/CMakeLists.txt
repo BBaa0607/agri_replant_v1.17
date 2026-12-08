@@ -57,6 +57,10 @@ if(BUILD_TESTING)
   set(ament_cmake_copyright_FOUND TRUE)
   set(ament_cmake_cpplint_FOUND TRUE)
   ament_lint_auto_find_test_dependencies()
+
+  add_executable(test_tsp_router test/test_tsp_router.cpp)
+  target_link_libraries(test_tsp_router agri_optimizer)
+  add_test(NAME test_tsp_router COMMAND test_tsp_router)
 endif()
 
 ament_export_include_directories(include)

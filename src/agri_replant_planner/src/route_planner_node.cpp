@@ -25,6 +25,17 @@ namespace agri_planner
 {
 namespace
 {
+struct PlanSummary
+{
+  std::size_t num_sorties{0};
+  std::size_t selected_points{0};
+  double max_sortie_time_s{0.0};
+  double total_time_s{0.0};
+  int total_segments{0};
+  double effective_gap_m{0.0};
+  double breakeven_gap_m{0.0};
+};
+
 std::vector<std::string> fields(const std::string & line)
 {
   std::vector<std::string> result;
@@ -117,30 +128,33 @@ std::vector<SelectionPoint> load_points(
   return points;
 }
 
-void write_cpp_route(
+PlanSummary write_cpp_route(
   const std::string & input_file, const std::string & output_dir,
-  const Eigen::Vector2d & depot, double max_sortie_time_s,
-  int max_points_per_sortie, double work_speed_mps, double transit_speed_mps,
-  int requested_sortie, const std::string & row_axis, double min_coverage,
-  double work_gap_threshold_m)
+  const TSPRouterConfig & router_cfg, double max_sortie_time_s,
+  int max_points_per_sortie, int requested_sortie, const std::string & row_axis,
+  double min_coverage)
 {
-  const auto points = load_points(input_file, depot, row_axis);
+  const auto points = load_points(input_file, router_cfg.depot, row_axis);
   SelectionConfig selection_config;
   selection_config.min_coverage = min_coverage;
-  selection_config.rows_along_north = row_axis == "north";
+  selection_config.rows_along_north = router_cfg.rows_along_north;
   const auto selection = selectSparsePoints(points, selection_config);
   std::vector<SeedlingPoint> selected_targets;
   selected_targets.reserve(selection.selected.size());
   for (const auto & point : selection.selected) {
     selected_targets.push_back(point.target);
   }
-  TSPRouterConfig cfg;
-  cfg.depot = depot;
-  cfg.rows_along_north = row_axis == "north";
-  TSPRouter router(cfg);
-  const auto ordered = router.planOrdered(selected_targets);
-  if (ordered.size() != selected_targets.size()) {
-    throw std::runtime_error("TSP 靶点数量不守恒");
+
+  TSPRouter router(router_cfg);
+  const auto sorties = router.planSorties(
+    selected_targets, max_sortie_time_s, max_points_per_sortie);
+
+  std::size_t planned_count = 0;
+  for (const auto & s : sorties) {
+    planned_count += s.points.size();
+  }
+  if (planned_count != selected_targets.size()) {
+    throw std::runtime_error("均衡架次规划靶点数量不守恒");
   }
 
   const auto path = std::filesystem::path(output_dir) / "route_waypoints.csv";
@@ -149,73 +163,49 @@ void write_cpp_route(
   if (std::filesystem::exists(path) || std::filesystem::exists(selection_path)) {
     throw std::runtime_error("规划结果已存在，禁止覆盖: " + output_dir);
   }
-  // Construct the complete export before creating the result file. A rejected
-  // point or sortie must not leave a misleading partial route behind.
+
+  if (requested_sortie < 1 || requested_sortie > static_cast<int>(sorties.size())) {
+    throw std::runtime_error(
+            "sortie_id 超出 C++ 规划结果范围 1.." +
+            std::to_string(sorties.size()));
+  }
+
+  // Construct the complete export before creating the result file.
   std::ostringstream output;
   output << "sortie_id,sequence,node_id,x_m,y_m,row_id,kind,task_id\n";
   output << std::setprecision(12);
-  int sortie = 1;
-  int sequence = 0;
-  int count = 0;
-  int last_row = -1;
-  double estimated_s = 30.0;
-  Eigen::Vector2d current = depot;
-  auto depot_row = [&]() {
-      output << sortie << ',' << sequence++ << ",DEPOT," << depot.x() << ',' <<
-        depot.y() << ",-1,depot,\n";
-    };
-  depot_row();
-  for (const auto & point : ordered) {
-    Eigen::Vector2d destination(point.x, point.y);
-    const bool same_row = count > 0 && point.row_id == last_row;
-    const double along_gap = std::abs(
-      row_axis == "north" ?
-      destination.y() - current.y() : destination.x() - current.x());
-    const bool work_leg = same_row && along_gap <= work_gap_threshold_m + 1e-12;
-    const double speed = work_leg ? work_speed_mps : transit_speed_mps;
-    const double leg_s = 1.875 * (destination - current).norm() / speed;
-    const double return_s = 1.875 * (destination - depot).norm() / transit_speed_mps;
-    const double segment_overhead_s = work_leg ? 0.0 : (same_row ? 3.0 : 10.0);
-    if (count > 0 && (count >= max_points_per_sortie ||
-      estimated_s + leg_s + return_s + segment_overhead_s > max_sortie_time_s))
-    {
-      depot_row();
-      ++sortie;
-      sequence = 0;
-      count = 0;
-      last_row = -1;
-      current = depot;
-      estimated_s = 30.0;
-      depot_row();
+
+  PlanSummary summary;
+  summary.num_sorties = sorties.size();
+  summary.selected_points = selected_targets.size();
+  summary.effective_gap_m = router.effectiveWorkGapThreshold();
+  summary.breakeven_gap_m = TSPRouter::computeBreakevenGap(router_cfg);
+
+  for (const auto & sortie_plan : sorties) {
+    int sequence = 0;
+    auto depot_row = [&]() {
+        output << sortie_plan.sortie_id << ',' << sequence++ << ",DEPOT," <<
+          router_cfg.depot.x() << ',' << router_cfg.depot.y() << ",-1,depot,\n";
+      };
+    depot_row();
+    for (const auto & point : sortie_plan.points) {
+      output << sortie_plan.sortie_id << ',' << sequence++ << ',' <<
+        point.node_id << ',' << point.x << ',' << point.y << ',' <<
+        point.row_id << ",service,\n";
     }
-    const bool new_row = count == 0 || point.row_id != last_row;
-    const bool new_work_leg = !new_row &&
-      std::abs(
-      row_axis == "north" ? destination.y() - current.y() :
-      destination.x() - current.x()) <= work_gap_threshold_m + 1e-12;
-    const double new_speed = new_work_leg ? work_speed_mps : transit_speed_mps;
-    estimated_s += 1.875 * (destination - current).norm() / new_speed +
-      (new_work_leg ? 0.0 : (new_row ? 10.0 : 3.0));
-    if (estimated_s + 1.875 * (destination - depot).norm() / transit_speed_mps >
-      max_sortie_time_s)
-    {throw std::runtime_error("单点航程超过架次预算: " + point.node_id);}
-    output << sortie << ',' << sequence++ << ',' << point.node_id << ',' <<
-      point.x << ',' << point.y << ',' << point.row_id << ",service,\n";
-    current = destination;
-    last_row = point.row_id;
-    ++count;
+    depot_row();
+    summary.max_sortie_time_s = std::max(
+      summary.max_sortie_time_s, sortie_plan.estimated_time_s);
+    summary.total_time_s += sortie_plan.estimated_time_s;
+    summary.total_segments += sortie_plan.segment_count;
   }
-  depot_row();
-  if (requested_sortie < 1 || requested_sortie > sortie) {
-    throw std::runtime_error(
-            "sortie_id 超出 C++ 规划结果范围 1.." +
-            std::to_string(sortie));
-  }
+
   std::ofstream file(path);
   if (!file) {throw std::runtime_error("无法写入规划结果: " + path.string());}
   file << output.str();
   file.close();
   if (!file) {throw std::runtime_error("写入规划结果失败: " + path.string());}
+
   std::set<std::string> excluded_ids;
   for (const auto & point : selection.excluded) {
     excluded_ids.insert(point.target.node_id);
@@ -234,6 +224,8 @@ void write_cpp_route(
   }
   selection_file.close();
   if (!selection_file) {throw std::runtime_error("写入筛选记录失败");}
+
+  return summary;
 }
 }  // namespace
 
@@ -252,6 +244,16 @@ public:
     const int max_points = declare_parameter<int>("max_points_per_sortie", 200);
     const double work_speed = declare_parameter<double>("work_speed_mps", 0.3);
     const double transit_speed = declare_parameter<double>("transit_speed_mps", 2.0);
+    const double work_accel = declare_parameter<double>("work_accel_mps2", 0.5);
+    const double transit_accel = declare_parameter<double>("transit_accel_mps2", 2.0);
+    const double work_jerk = declare_parameter<double>("jerk_limit_mps3", 2.0);
+    const double transit_jerk = declare_parameter<double>("transit_jerk_limit_mps3", 4.0);
+    const double work_lat_accel = declare_parameter<double>("work_lateral_accel_limit_mps2", 0.0);
+    const auto trajectory_profile = declare_parameter<std::string>("trajectory_profile", "quintic");
+    const double work_lead = declare_parameter<double>("work_lead_distance_m", 0.1);
+    const double row_change_settle = declare_parameter<double>("row_change_settle_s", 1.30);
+    const double same_row_settle = declare_parameter<double>("same_row_settle_s", 0.65);
+    const double sortie_overhead = declare_parameter<double>("sortie_overhead_s", 15.0);
     const auto row_axis = declare_parameter<std::string>("row_axis", "east");
     const double min_coverage = declare_parameter<double>("min_coverage", 0.95);
     const double work_gap_threshold = declare_parameter<double>("work_gap_threshold_m", 0.3);
@@ -265,16 +267,63 @@ public:
         !std::isfinite(depot_x) || !std::isfinite(depot_y) ||
         std::abs(depot_x) >= 1.0e8 || std::abs(depot_y) >= 1.0e8 ||
         !std::isfinite(max_sortie_time) || max_sortie_time <= 0.0 ||
-        max_points <= 0 || !std::isfinite(work_speed) || work_speed <= 0.0 ||
+        max_points <= 0 ||
+        !std::isfinite(work_speed) || work_speed <= 0.0 ||
         !std::isfinite(transit_speed) || transit_speed <= 0.0 ||
+        !std::isfinite(work_accel) || work_accel <= 0.0 ||
+        !std::isfinite(transit_accel) || transit_accel <= 0.0 ||
+        !std::isfinite(work_jerk) || work_jerk <= 0.0 ||
+        !std::isfinite(transit_jerk) || transit_jerk <= 0.0 ||
+        !std::isfinite(work_lat_accel) || work_lat_accel < 0.0 ||
+        !std::isfinite(work_lead) || work_lead < 0.0 ||
+        !std::isfinite(row_change_settle) || row_change_settle < 0.0 ||
+        !std::isfinite(same_row_settle) || same_row_settle < 0.0 ||
+        !std::isfinite(sortie_overhead) || sortie_overhead < 0.0 ||
         !std::isfinite(min_coverage) || min_coverage <= 0.0 || min_coverage > 1.0 ||
-        !std::isfinite(work_gap_threshold) || work_gap_threshold <= 0.0)
-      {throw std::runtime_error("C++ 规划需要 output_dir、显式 depot_x_m/y_m 和正数预算");}
+        !std::isfinite(work_gap_threshold) || work_gap_threshold < 0.0)
+      {
+        throw std::runtime_error(
+                "C++ 规划需要 output_dir、显式 depot_x_m/y_m 和合法正数动力学与预算参数");
+      }
+
+      if (trajectory_profile != "quintic" && trajectory_profile != "scurve7") {
+        throw std::runtime_error(
+                "trajectory_profile 仅支持 'quintic' 或 'scurve7'，当前为: " +
+                trajectory_profile);
+      }
+
+      TSPRouterConfig router_cfg;
+      router_cfg.depot = Eigen::Vector2d(depot_x, depot_y);
+      router_cfg.rows_along_north = (row_axis == "north");
+      router_cfg.trajectory_profile = (trajectory_profile == "scurve7") ?
+        TrajectoryProfile::SCURVE7 : TrajectoryProfile::QUINTIC;
+      router_cfg.work_speed_mps = work_speed;
+      router_cfg.transit_speed_mps = transit_speed;
+      router_cfg.work_accel_mps2 = work_accel;
+      router_cfg.transit_accel_mps2 = transit_accel;
+      router_cfg.work_jerk_mps3 = work_jerk;
+      router_cfg.transit_jerk_mps3 = transit_jerk;
+      router_cfg.work_lateral_accel_limit_mps2 = work_lat_accel;
+      router_cfg.work_lead_distance_m = work_lead;
+      router_cfg.work_gap_threshold_m = work_gap_threshold;
+      router_cfg.row_change_settle_s = row_change_settle;
+      router_cfg.same_row_settle_s = same_row_settle;
+      router_cfg.sortie_overhead_s = sortie_overhead;
+
       route_file_ = (std::filesystem::path(output_dir) / "route_waypoints.csv").string();
-      write_cpp_route(
-        input_file, output_dir, {depot_x, depot_y},
-        max_sortie_time, max_points, work_speed, transit_speed, sortie_id_, row_axis,
-        min_coverage, work_gap_threshold);
+      const auto summary = write_cpp_route(
+        input_file, output_dir, router_cfg,
+        max_sortie_time, max_points, sortie_id_, row_axis, min_coverage);
+
+      RCLCPP_INFO(
+        get_logger(),
+        "C++ Endpoint-DP + Balanced-Sortie-DP planned: profile=%s sorties=%zu targets=%zu "
+        "max_sortie=%.1fs total=%.1fs stops=%d gap=%.2fm (g*=%.2fm) "
+        "[vw=%.2f aw=%.2f jw=%.2f | vt=%.2f at=%.2f jt=%.2f]",
+        trajectory_profile.c_str(), summary.num_sorties, summary.selected_points,
+        summary.max_sortie_time_s, summary.total_time_s, summary.total_segments,
+        summary.effective_gap_m, summary.breakeven_gap_m,
+        work_speed, work_accel, work_jerk, transit_speed, transit_accel, transit_jerk);
     }
     if (route_file_.empty()) {
       throw std::runtime_error(
