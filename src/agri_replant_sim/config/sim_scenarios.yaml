@@ -1,0 +1,168 @@
+# agri_replant_sim 统一仿真场景与机架注册表
+# 说明：
+#   - 每个 scenario 绑定对应的 Gazebo world、无人机水泥路起飞点 spawn_pose (x,y,z,roll,pitch,yaw)
+#     以及配套的 Offboard 实验参数（depot_x_m / depot_y_m / field_min/max_along_m）。
+#   - x500_base 内部已含 z=0.24 m 脚架偏置，因此 spawn_pose.z=0.02 m 可使脚架稳落于 z=0.002 m 水泥路。
+#   - 配套 agri_replant_bridge 的 align_depot_to_initial_position=true 后，无人机停在对应起飞点
+#     即可实现“垂直起飞 -> 精准对准 Gazebo 缺苗靶点 -> 原路降落回停机坪”一步对齐。
+
+default_scenario: "mission02_z1"
+default_airframe: "gz_x500"
+default_px4_dir: "/home/bb88/research/PX4_Dev/PX4-Autopilot"
+
+airframes:
+  - id: "gz_x500"
+    label: "x500 标准四旋翼（0.5m / 2kg 轻型基线机架）"
+  - id: "gz_5620"
+    label: "好盈 X13-5620 重型对靶机（2.37m 轴距 / 85kg 作业满载 / 18S 实机参数映射）"
+  - id: "gz_x500_lidar_down"
+    label: "x500 + 下视激光定高雷达（低空定高验证）"
+  - id: "gz_x500_mono_cam_down"
+    label: "x500 + 下视单目相机（视觉对靶验证）"
+  - id: "gz_x500_depth"
+    label: "x500 + 深度相机"
+  - id: "gz_x500_flow"
+    label: "x500 + 光流定高套件"
+  - id: "gz_x500_vision"
+    label: "x500 + 视觉里程计套件"
+
+scenarios:
+  mission02_z1:
+    label: "Mission 02 · Z1 格田1西南（低密首飞区，208点）"
+    world: "mission02_z1"
+    depot_label: "西侧水泥路起飞点"
+    depot_xy_m: [-3.5, 7.0]
+    spawn_pose: [-3.5, 7.0, 0.02, 0.0, 0.0, 0.0]
+    mission_dir: "experiments/mission_02"
+    input_dir: "experiments/mission_02/zones/Z1"
+    row_axis: "east"
+    field_min_along_m: -3.5
+    field_max_along_m: 20.5
+    work_gap_threshold_m: 0.5
+    flight_altitude_m: 2.0
+
+  mission02_z2:
+    label: "Mission 02 · Z2 格田1西北（极高密压测区，1372点）"
+    world: "mission02_z2"
+    depot_label: "西侧水泥路起飞点"
+    depot_xy_m: [-4.5, 4.5]
+    spawn_pose: [-4.5, 4.5, 0.02, 0.0, 0.0, 0.0]
+    mission_dir: "experiments/mission_02"
+    input_dir: "experiments/mission_02/zones/Z2"
+    row_axis: "east"
+    field_min_along_m: -4.5
+    field_max_along_m: 20.5
+    work_gap_threshold_m: 0.5
+    flight_altitude_m: 2.0
+
+  mission02_z3:
+    label: "Mission 02 · Z3 格田2中南（极稀疏转场区，151点）"
+    world: "mission02_z3"
+    depot_label: "南侧水泥路起飞点"
+    depot_xy_m: [10.0, -5.5]
+    spawn_pose: [10.0, -5.5, 0.02, 0.0, 0.0, 0.0]
+    mission_dir: "experiments/mission_02"
+    input_dir: "experiments/mission_02/zones/Z3"
+    row_axis: "east"
+    field_min_along_m: -0.5
+    field_max_along_m: 20.5
+    work_gap_threshold_m: 0.5
+    flight_altitude_m: 2.0
+
+  mission02_z4:
+    label: "Mission 02 · Z4 格田2中北（中密斑块区，438点）"
+    world: "mission02_z4"
+    depot_label: "西侧水泥路起飞点"
+    depot_xy_m: [-30.5, 15.5]
+    spawn_pose: [-30.5, 15.5, 0.02, 0.0, 0.0, 0.0]
+    mission_dir: "experiments/mission_02"
+    input_dir: "experiments/mission_02/zones/Z4"
+    row_axis: "east"
+    field_min_along_m: -30.5
+    field_max_along_m: 20.5
+    work_gap_threshold_m: 0.5
+    flight_altitude_m: 2.0
+
+  mission02_z5:
+    label: "Mission 02 · Z5 格田4东侧（密度梯度区，878点）"
+    world: "mission02_z5"
+    depot_label: "东侧水泥路起飞点"
+    depot_xy_m: [24.5, 8.0]
+    spawn_pose: [24.5, 8.0, 0.02, 0.0, 0.0, 0.0]
+    mission_dir: "experiments/mission_02"
+    input_dir: "experiments/mission_02/zones/Z5"
+    row_axis: "east"
+    field_min_along_m: -0.5
+    field_max_along_m: 24.5
+    work_gap_threshold_m: 0.5
+    flight_altitude_m: 2.0
+
+  mission02_paddy_z1:
+    label: "Mission 02 · 整块大田 (99x49.5m) · Z1 西侧水泥路起飞"
+    world: "mission02_paddy"
+    depot_label: "整田西侧水泥路 (Z1)"
+    depot_xy_m: [-2.5, 8.0]
+    spawn_pose: [-2.5, 8.0, 0.02, 0.0, 0.0, 0.0]
+    mission_dir: "experiments/mission_02"
+    input_dir: "experiments/mission_02/zones/Z1"
+    row_axis: "east"
+    field_min_along_m: -2.5
+    field_max_along_m: 99.0
+    work_gap_threshold_m: 0.5
+    flight_altitude_m: 2.0
+
+  mission02_paddy_z3:
+    label: "Mission 02 · 整块大田 (99x49.5m) · Z3 南侧水泥路起飞"
+    world: "mission02_paddy"
+    depot_label: "整田南侧水泥路 (Z3)"
+    depot_xy_m: [38.0, -2.5]
+    spawn_pose: [38.0, -2.5, 0.02, 0.0, 0.0, 0.0]
+    mission_dir: "experiments/mission_02"
+    input_dir: "experiments/mission_02/zones/Z3"
+    row_axis: "east"
+    field_min_along_m: 0.0
+    field_max_along_m: 99.0
+    work_gap_threshold_m: 0.5
+    flight_altitude_m: 2.0
+
+  mission02_paddy_z5:
+    label: "Mission 02 · 整块大田 (99x49.5m) · Z5 东侧水泥路起飞"
+    world: "mission02_paddy"
+    depot_label: "整田东侧水泥路 (Z5)"
+    depot_xy_m: [101.5, 30.0]
+    spawn_pose: [101.5, 30.0, 0.02, 0.0, 0.0, 0.0]
+    mission_dir: "experiments/mission_02"
+    input_dir: "experiments/mission_02/zones/Z5"
+    row_axis: "east"
+    field_min_along_m: 0.0
+    field_max_along_m: 101.5
+    work_gap_threshold_m: 0.5
+    flight_altitude_m: 2.0
+
+  mission01_default:
+    label: "Mission 01 · M08 合成规则田基线 (30x15m, PX4 default 空地)"
+    world: "default"
+    depot_label: "M08 起飞点 (-0.4, 0.0)"
+    depot_xy_m: [-0.4, 0.0]
+    spawn_pose: [-0.4, 0.0, 0.02, 0.0, 0.0, 0.0]
+    mission_dir: "experiments/mission_01"
+    input_dir: "experiments/mission_01/input"
+    row_axis: "east"
+    field_min_along_m: -0.4
+    field_max_along_m: 30.0
+    work_gap_threshold_m: 0.3
+    flight_altitude_m: 2.0
+
+  default:
+    label: "PX4 默认空地 (default.sdf, 原点起飞)"
+    world: "default"
+    depot_label: "原点 (0.0, 0.0)"
+    depot_xy_m: [0.0, 0.0]
+    spawn_pose: [0.0, 0.0, 0.02, 0.0, 0.0, 0.0]
+    mission_dir: ""
+    input_dir: ""
+    row_axis: "east"
+    field_min_along_m: 0.0
+    field_max_along_m: 30.0
+    work_gap_threshold_m: 0.3
+    flight_altitude_m: 2.0

@@ -1,0 +1,124 @@
+# Gazebo Sim (gz Harmonic) 农田世界参数配置
+# 基准数据源：experiments/mission_02（真实大田水稻缺苗 KML + Z1–Z5 分区元数据）
+# 说明：
+#   1. 原始 KML 中的 3 条南北向高密竖条带（xf ≈ 24.55 / 49.25 / 74.10 m）
+#      是真实田间分隔田埂（非缺苗点），生成世界时自动将其建模为隆起田埂并过滤带内伪靶点。
+#   2. 仅面向无人机对靶补苗仿真，关闭日照方向阴影，采用均匀无阴影顶光以保证清晰度与高帧率。
+
+data_sources:
+  metadata_json: "experiments/mission_02/zones/metadata.json"
+  raw_kml: "experiments/mission_02/raw/navigation_map.kml"
+  zones_dir: "experiments/mission_02/zones"
+
+px4_contract:
+  sdf_version: "1.9"
+  physics:
+    type: "ode"
+    max_step_size: 0.004
+    real_time_factor: 1.0
+    real_time_update_rate: 250
+  gravity: [0.0, 0.0, -9.8]
+  # 实验地 (24.03°N, 120.69°E) 对应 PX4 WMM 地磁场 ENU 矢量 (T): D≈-4.73°, I≈35.3°, F≈45.2 µT
+  magnetic_field: [-3.04e-06, 3.676e-05, -2.611e-05]
+  atmosphere_type: "adiabatic"
+  spherical_coordinates:
+    surface_model: "EARTH_WGS84"
+    world_frame_orientation: "ENU"
+    # 来自 experiments/mission_02/zones/metadata.json 的实测参考原点
+    base_lon_deg: 120.68795009
+    base_lat_deg: 24.03046216
+    elevation_m: 0.0
+    # 仅用于将原始 WGS-84 KML 投影到行对齐局部农田坐标系 (FIELD_LOCAL_ALIGNED)
+    dominant_row_angle_deg: -2.1089
+    # 写入 SDF <spherical_coordinates><heading_deg> 的值，必须保持 0.0：
+    # Gazebo Harmonic NavSat 仅按 heading_deg 旋转 GPS 经纬度位置，但 GPS 速度与世界坐标轴
+    # 仍保持 0°；若设为非零值，会导致 PX4 EKF2 位置/速度参考系冲突并在长距东西转场中引入
+    # 8-15 cm 横偏与最大 ~80 cm 真值偏离。
+    sdf_heading_deg: 0.0
+    # ENU -> FIELD_LOCAL_ALIGNED 精确平移偏置（经 Z1–Z5 校验误差 < 0.2 mm）
+    enu_to_field_offset_m: [0.51525, -3.37615]
+
+lighting:
+  # 仅考虑无人机补苗，不考虑复杂日照与太阳阴影
+  ignore_sunlight_angle: true
+  cast_shadows: false
+  scene_ambient: [0.85, 0.85, 0.85, 1.0]
+  scene_background: [0.76, 0.84, 0.92, 1.0]
+  show_grid: false
+  overhead_light:
+    direction: [0.0, 0.0, -1.0]
+    diffuse: [0.88, 0.88, 0.88, 1.0]
+    specular: [0.08, 0.08, 0.08, 1.0]
+    intensity: 1.0
+
+field:
+  length_along_row_m: 99.0
+  width_across_row_m: 49.5
+  row_spacing_m: 0.30
+  plant_spacing_m: 0.21
+  # 水田泥/水面基准高程与水泥机耕道对齐为 0.0 m，与 bridge 落点公式 release_height 保持一致
+  paddy_surface_z_m: 0.0
+  road_surface_z_m: 0.0
+  outer_ground_size_m: [260.0, 200.0]
+
+  # 三条内部竖向田埂（原 KML 中的三个竖条带为田埂，不是缺苗点！）
+  internal_bunds:
+    - name: "internal_bund_1"
+      center_xf_m: 24.55
+      width_m: 0.90
+      height_m: 0.18
+      filter_xf_range_m: [24.05, 25.05]
+    - name: "internal_bund_2"
+      center_xf_m: 49.25
+      width_m: 0.90
+      height_m: 0.18
+      filter_xf_range_m: [48.75, 49.75]
+    - name: "internal_bund_3"
+      center_xf_m: 74.10
+      width_m: 1.00
+      height_m: 0.18
+      filter_xf_range_m: [73.55, 74.65]
+
+  # 整块大田四周外围田埂与宽阔水泥机耕道（用于安全起降）
+  outer_bund:
+    width_m: 0.50
+    height_m: 0.15
+  concrete_road:
+    # 外埂之外铺设宽 4.5 m 水泥路，完整覆盖距田边 2.5 m 的 Z1–Z5 起飞点
+    width_m: 4.50
+    thickness_m: 0.10
+    depot_pad_size_m: 1.20
+
+crops:
+  enabled: true
+  # 秧苗仅作视觉参照，无碰撞、无阴影，按 4 块格田分别合批为静态 .obj 网格
+  collision: false
+  cast_shadows: false
+  plant_height_m: 0.22
+  plant_height_jitter_m: 0.04
+  canopy_radius_m: 0.065
+  xy_jitter_m: 0.015
+  # 离真实缺苗靶点小于该半径的格点不生成秧苗，形成直观缺苗空穴
+  missing_clear_radius_m: 0.14
+  # 离田埂边缘留出的最小安全种植距
+  bund_margin_m: 0.12
+  seed: 20261207
+
+overlays:
+  # 4 cm 投放容差圆盘标记（半径 = impact_tolerance_m = 0.04 m），可在 Gazebo 实体树中隐藏
+  show_missing_markers: true
+  missing_marker_radius_m: 0.04
+  missing_marker_z_m: 0.012
+  # Z1–Z5 五块实验子区边界框与停机坪标线
+  show_zone_boundaries: true
+  zone_border_width_m: 0.08
+  zone_border_z_m: 0.015
+
+wind:
+  # 默认关闭风场（无风基线）；需要风扰实验时可改为 true 或命令行传 --wind-speed
+  enabled: false
+  linear_velocity_enu_mps: [0.0, 0.0, 0.0]
+  force_approximation_scaling_factor: 1.0
+  gust_amplitude_percent: 0.10
+  gust_period_s: 12.0
+  noise_stddev_mps: 0.25
