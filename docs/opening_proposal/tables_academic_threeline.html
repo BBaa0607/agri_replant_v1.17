@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>开题报告顶刊标准三线表汇总（农业工程学报 / COMPAG 规范）</title>
+<style>
+  :root {
+    --text: #111111;
+    --muted: #4b5563;
+    --accent: #0072B2;
+    --bg: #f8fafc;
+  }
+  body {
+    font-family: "Times New Roman", "SimSun", "Songti SC", "AR PL UMing CN", "Noto Serif CJK SC", serif;
+    color: var(--text);
+    background: var(--bg);
+    margin: 0;
+    padding: 28px 20px 60px;
+    line-height: 1.55;
+  }
+  .page {
+    max-width: 1020px;
+    margin: 0 auto;
+    background: #ffffff;
+    padding: 36px 46px 52px;
+    box-shadow: 0 2px 14px rgba(15, 23, 42, 0.08);
+    border-radius: 6px;
+  }
+  .guide-banner {
+    font-family: "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+    background: #eff6ff;
+    border-left: 4px solid var(--accent);
+    padding: 12px 16px;
+    margin-bottom: 30px;
+    font-size: 13px;
+    color: #1e3a5f;
+    border-radius: 0 4px 4px 0;
+  }
+  .guide-banner strong { color: #0c4a6e; }
+  .guide-banner ul { margin: 6px 0 0 18px; padding: 0; }
+  .guide-banner li { margin: 3px 0; }
+  h1 {
+    font-family: "SimHei", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+    font-size: 20px;
+    text-align: center;
+    margin: 0 0 8px;
+    letter-spacing: 0.5px;
+  }
+  .subtitle {
+    text-align: center;
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 26px;
+  }
+  .table-block {
+    margin: 0 0 38px;
+    page-break-inside: avoid;
+  }
+  .cap-zh {
+    font-family: "SimHei", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+    font-size: 10.5pt;
+    font-weight: bold;
+    text-align: center;
+    margin: 0 0 3px;
+    color: #000000;
+  }
+  .cap-en {
+    font-family: "Times New Roman", serif;
+    font-size: 9.5pt;
+    font-weight: bold;
+    text-align: center;
+    margin: 0 0 8px;
+    color: #222222;
+  }
+  /* Authentic GB/T 7713 & 农业工程学报 / COMPAG Three-Line Table */
+  table.threeline {
+    width: 100%;
+    border-collapse: collapse;
+    border-top: 1.5pt solid #000000;
+    border-bottom: 1.5pt solid #000000;
+    font-size: 9.2pt;
+    font-variant-numeric: tabular-nums;
+    margin: 0 auto;
+  }
+  table.threeline thead th {
+    font-family: "Times New Roman", "SimHei", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+    font-weight: bold;
+    text-align: center;
+    padding: 6px 7px;
+    border-left: none;
+    border-right: none;
+    vertical-align: middle;
+    line-height: 1.35;
+    background: transparent;
+  }
+  table.threeline thead tr:last-child th {
+    border-bottom: 0.75pt solid #000000;
+  }
+  table.threeline thead tr.subhead-top th.group {
+    border-bottom: 0.5pt solid #000000;
+  }
+  table.threeline tbody td {
+    padding: 5px 7px;
+    border: none;
+    vertical-align: middle;
+    line-height: 1.42;
+  }
+  table.threeline tbody tr.summary-row td {
+    border-top: 0.5pt solid #555555;
+    font-weight: bold;
+  }
+  table.threeline td.left, table.threeline th.left { text-align: left; }
+  table.threeline td.center { text-align: center; }
+  table.threeline td.num { text-align: right; padding-right: 12px; }
+  .best { font-weight: bold; }
+  .note {
+    font-size: 8.5pt;
+    color: #222222;
+    margin: 6px 2px 0;
+    line-height: 1.45;
+    text-align: justify;
+  }
+  @media print {
+    body { background: #ffffff; padding: 0; }
+    .page { box-shadow: none; padding: 0; max-width: none; }
+    .guide-banner { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="guide-banner">
+    <strong>Windows Word / PPT 快速复制使用说明（遵循《农业工程学报》/ COMPAG 三线表规范）：</strong>
+    <ul>
+      <li><strong>Word 开题报告正文</strong>：在 Edge / Chrome 打开本页，直接鼠标拖选目标表格（含中英文表题与表注），按 <code>Ctrl+C</code> → 在 Word 中按 <code>Ctrl+V</code>（选择“保留源格式”），即可完整保留 <strong>1.5 pt 顶底线、0.75 pt 栏目线、无竖线、宋体+Times New Roman</strong> 排版。</li>
+      <li><strong>PPT 答辩展示</strong>：建议将表 4、表 5 精选核心 4~5 行直接粘贴入 PPT（字号调大至 14~16 pt，微软雅黑），或配合同目录 <code>figures/</code> 下 600 DPI 高清图进行“图主表辅”汇报。</li>
+      <li><strong>打印/PDF 留档</strong>：按 <code>Ctrl+P</code> → “另存为 PDF”即可自动隐藏本提示框，生成论文级三线表 PDF。</li>
+    </ul>
+  </div>
+
+  <h1>大田水稻对靶补苗重型无人机开题报告核心三线表</h1>
+  <div class="subtitle">格式参照：《农业工程学报》《农业机械学报》及 <em>Computers and Electronics in Agriculture</em> (COMPAG) 制表规范</div>
+
+  <!-- ===================== TABLE 1 ===================== -->
+  <div class="table-block">
+    <div class="cap-zh">表 1&nbsp;&nbsp;重型水稻对靶补苗无人机实机硬件平台配置与当前集成状态</div>
+    <div class="cap-en">Table 1 Hardware configuration and current integration status of the heavy-lift quadrotor paddy replanting platform</div>
+    <table class="threeline">
+      <thead>
+        <tr>
+          <th class="left" style="width:15%;">子系统</th>
+          <th class="left" style="width:31%;">选型与核心规格参数</th>
+          <th class="left" style="width:36%;">面向大田对靶补苗的选型依据</th>
+          <th style="width:18%;">当前状态</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="left">机架构型</td>
+          <td class="left">四旋翼 X 构型折叠重型机架；对角轴距 2.37 m（FRD 电机坐标 ±0.785 m, ±0.885 m）</td>
+          <td class="left">兼顾田间转运折叠便利性与百公斤级大载重、56 英寸桨叶防干涉展距</td>
+          <td class="center">已完成装机与水平校准</td>
+        </tr>
+        <tr>
+          <td class="left">动力总成</td>
+          <td class="left">4 × 好盈 XRotor X13-18S（45 KV，80 A/200 A FOC）+ MFP 5620 折叠桨（直径 1.42 m，单副 805 g）</td>
+          <td class="left">70 V 下单轴最大拉力 57 kgf（总推力 228 kgf），设计满载 100~108 kg（推重比 &gt; 2.1）；400 Hz PWM + DroneCAN 遥测冗余</td>
+          <td class="center">无桨混控与纠偏 100% 通过</td>
+        </tr>
+        <tr>
+          <td class="left">供电系统</td>
+          <td class="left">格瑞普 18S 30 000 mAh 智能锂电池（标称 68~70 V，约 2.1 kWh，自重 15 kg）</td>
+          <td class="left">保障重载平台单架次 6~8 min 连续作业续航，通过 DroneCAN 实时上报电压并启用推力补偿</td>
+          <td class="center">已联调；电流极性待复测</td>
+        </tr>
+        <tr>
+          <td class="left">飞控与固件</td>
+          <td class="left">CUAV X7+ Pro（STM32H7，三冗余减震 IMU）+ PX4 v1.17.0（SYS_AUTOSTART = 4001）</td>
+          <td class="left">开源可控，原生支持 uXRCE-DDS 与 ROS 2 Humble 低延迟 Offboard 轨迹二次开发</td>
+          <td class="center">固件与安全参数基线已配齐</td>
+        </tr>
+        <tr>
+          <td class="left">定位与定向</td>
+          <td class="left">CUAV C-RTK 2P 双天线 GNSS（横置基线 0.32 m，航向偏置 270°；停用磁罗盘）</td>
+          <td class="left">规避 18S 百安级大电流母线强磁干扰，以纯双天线 GNSS 航向与厘米级 RTK 保障对靶精度</td>
+          <td class="center">户外搜星 31~38 颗，航向融合正常</td>
+        </tr>
+        <tr>
+          <td class="left">遥控与计算</td>
+          <td class="left">CUAV H16 16 通道图数传遥控三合一；预留 Ubuntu 22.04 + ROS 2 Humble 机载计算接口</td>
+          <td class="left">保障视距内安全接管（含急停 Kill Switch 与一键返航），首飞稳定后无缝部署路径规划节点</td>
+          <td class="center">遥控 0 丢包；机载端待首飞后接入</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="note">
+      <strong>注：</strong>当前已完成整机机械组装、电气集成及两轮地面/户外无桨测试（<code>log_14</code> STAB 70.65 s、<code>log_15</code> POSCTL 192.45 s），尚未实施装桨首飞；正针对无桨测试发现的 29~33 Hz 机头底板结构共振实施刚度加固与线束去应力，待二次无桨复测满足 4 项安全门槛后开展低空装桨首飞。
+    </div>
+  </div>
+
+  <!-- ===================== TABLE 2 ===================== -->
+  <div class="table-block">
+    <div class="cap-zh">表 2&nbsp;&nbsp;高保真软件在环（SITL）仿真环境与 <code>gz_5620</code> 重型机关键参数配置</div>
+    <div class="cap-en">Table 2 High-fidelity SITL simulation environment and key dynamic/control parameters of the <code>gz_5620</code> model</div>
+    <table class="threeline">
+      <thead>
+        <tr>
+          <th class="left" style="width:19%;">参数类别</th>
+          <th class="left" style="width:27%;">参数项</th>
+          <th class="left" style="width:24%;">设定值 / 型号</th>
+          <th class="left" style="width:30%;">工程来源与设定依据</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="left" rowspan="3">仿真与软件栈</td>
+          <td class="left">操作系统与机器人中间件</td>
+          <td class="left">Ubuntu 22.04 / ROS 2 Humble</td>
+          <td class="left">与实机机载端软件环境完全一致</td>
+        </tr>
+        <tr>
+          <td class="left">飞控与物理仿真引擎</td>
+          <td class="left">PX4 v1.17.0 / Gazebo Harmonic 8.15.0</td>
+          <td class="left">零修改 PX4 源码，250 Hz ODE 动力学步进</td>
+        </tr>
+        <tr>
+          <td class="left">大田三维世界模型</td>
+          <td class="left">99.0 m × 49.5 m 真实稻田 SDF</td>
+          <td class="left">由 9 144 点实测 KML 重建（含 3 条田埂与机耕道）</td>
+        </tr>
+        <tr>
+          <td class="left" rowspan="3">重型机物理模型<br>(<code>gz_5620</code>)</td>
+          <td class="left">作业满载质量 / 对角轴距</td>
+          <td class="left">85.0 kg / 2.366 m</td>
+          <td class="left">机体 81.78 kg + 4 × 0.805 kg 56 寸折叠桨</td>
+        </tr>
+        <tr>
+          <td class="left">三轴转动惯量 (<i>I<sub>xx</sub></i>, <i>I<sub>yy</sub></i>, <i>I<sub>zz</sub></i>)</td>
+          <td class="left">18.5, 16.5, 31.0 kg·m<sup>2</sup></td>
+          <td class="left">按 2.37 m 实机布局与 15 kg 18S 电池质量分布估算</td>
+        </tr>
+        <tr>
+          <td class="left">单轴最大推力 / 电机时间常数</td>
+          <td class="left">559 N (57 kgf) / 0.065 s (升), 0.120 s (降)</td>
+          <td class="left">对齐好盈 X13 + 5620 桨实测推力曲线；悬停油门 0.542</td>
+        </tr>
+        <tr>
+          <td class="left" rowspan="2">PX4 姿态与安全<br>参数基线</td>
+          <td class="left">姿态比例增益 / 陀螺截止频率</td>
+          <td class="left"><code>MC_ROLL/PITCH_P</code> = 3.5 / 25 Hz</td>
+          <td class="left">对应 85 kg 机体低带宽常数 <i>&tau;</i><sub>att</sub> &approx; 285 ms</td>
+        </tr>
+        <tr>
+          <td class="left">水平限幅与最大飞行倾角</td>
+          <td class="left"><code>MPC_ACC_HOR</code> = 1.2 m·s<sup>&minus;2</sup> / 20°</td>
+          <td class="left">对齐实机重载安全包线；SITL 设 <code>EKF2_GPS_DELAY</code> = 0*</td>
+        </tr>
+        <tr>
+          <td class="left" rowspan="4">终版规划与控制<br>参数 (<code>opt2b</code>)</td>
+          <td class="left">任务约束（航时 / 载苗 / 覆盖 / 高度）</td>
+          <td class="left">460.0 s / 200 棵 / &ge;95% / 2.0 m</td>
+          <td class="left">匹配 18S 30 Ah 安全余量与对靶高度要求</td>
+        </tr>
+        <tr>
+          <td class="left">作业段 7 段 S-Curve 动力学</td>
+          <td class="left"><i>v<sub>w</sub></i> = 0.30 m·s<sup>&minus;1</sup>, <i>a<sub>w</sub></i> = 0.20 m·s<sup>&minus;2</sup>, <i>j<sub>w</sub></i> = 0.50 m·s<sup>&minus;3</sup></td>
+          <td class="left">加加速时长 <i>t<sub>j</sub></i> = 0.40 s &gt; <i>&tau;</i><sub>att</sub>；行内合并阈值 <i>g</i>* = 1.74 m</td>
+        </tr>
+        <tr>
+          <td class="left">转场段动力学 / 弯行向心限速</td>
+          <td class="left"><i>v<sub>t</sub></i> = 2.00 m·s<sup>&minus;1</sup>, <i>a<sub>t</sub></i> = 0.70 m·s<sup>&minus;2</sup>, <i>j<sub>t</sub></i> = 0.80 m·s<sup>&minus;3</sup> / <i>a</i><sub>lat</sub> &le; 0.025 m·s<sup>&minus;2</sup></td>
+          <td class="left">转场 <i>t<sub>j</sub></i> = 0.88 s &approx; 3<i>&tau;</i><sub>att</sub>；C++ 与执行端曲率限速同构</td>
+        </tr>
+        <tr>
+          <td class="left">各向异性稳态门控与模拟抛投</td>
+          <td class="left">跨行 &le;2.5 cm, <i>v</i> &le;0.04 m·s<sup>&minus;1</sup>; 沿行 &le;10 cm; 落点容差 4.0 cm</td>
+          <td class="left">入行倾角 &le;2.5°、抛投倾角上限 6.0°；理想载荷 (无风/无下洗)</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="note">
+      <strong>注：</strong>* <code>EKF2_GPS_DELAY = 0.0</code> 仅用于匹配 Gazebo NavSat 插件零延迟仿真特征，实机硬件部署时严禁置零（须保持实测 GNSS 传输延迟默认值）。所有闭环仿真均采用 <code>simulate_drop = true</code>（E3 级仿真证据）。
+    </div>
+  </div>
+
+  <!-- ===================== TABLE 3 ===================== -->
+  <div class="table-block">
+    <div class="cap-zh">表 3&nbsp;&nbsp;真实大田 5 个典型试验田块（Z1~Z5）农情特征与实验设计</div>
+    <div class="cap-en">Table 3 Spatial characteristics and experimental design of five representative paddy zones (Z1–Z5)</div>
+    <table class="threeline">
+      <thead>
+        <tr>
+          <th style="width:8%;">子区</th>
+          <th class="left" style="width:18%;">格田位置与农情类型</th>
+          <th style="width:10%;">面积 / m<sup>2</sup></th>
+          <th style="width:13%;">原始点数<br>(95% 留存)</th>
+          <th style="width:10%;">缺苗密度 /<br>(点·m<sup>&minus;2</sup>)</th>
+          <th style="width:10%;">最大行弯折 /<br>cm</th>
+          <th style="width:13%;">起飞点局部坐标<br>(<i>x</i>, <i>y</i>) / m</th>
+          <th class="left" style="width:18%;">进场方位与核心考核点</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="center">Z1</td>
+          <td class="left">格田 1 西南 · 低密首飞区</td>
+          <td class="num">280.0</td>
+          <td class="center">208 (198)</td>
+          <td class="num">0.74</td>
+          <td class="num">29.7</td>
+          <td class="center">(&minus;3.5, 7.0)</td>
+          <td class="left">西侧近距；低密弯行路由最优性</td>
+        </tr>
+        <tr>
+          <td class="center">Z2</td>
+          <td class="left">格田 1 西北 · 极高密压测区</td>
+          <td class="num">300.0</td>
+          <td class="center">1 372 (1 305)</td>
+          <td class="num">4.57</td>
+          <td class="num">31.6</td>
+          <td class="center">(&minus;4.5, 4.5)</td>
+          <td class="left">西侧近距；极限多架次与急弯压测</td>
+        </tr>
+        <tr>
+          <td class="center">Z3</td>
+          <td class="left">格田 2 中南 · 极稀疏转场区</td>
+          <td class="num">320.0</td>
+          <td class="center">151 (144)</td>
+          <td class="num">0.47</td>
+          <td class="num">13.6</td>
+          <td class="center">(10.0, &minus;5.5)</td>
+          <td class="left">南侧垂向；高转场比与孤立点稳态</td>
+        </tr>
+        <tr>
+          <td class="center">Z4</td>
+          <td class="left">格田 2 中北 · 中密斑块区</td>
+          <td class="num">300.0</td>
+          <td class="center">438 (417)</td>
+          <td class="num">1.46</td>
+          <td class="num">11.9</td>
+          <td class="center">(&minus;30.5, 15.5)</td>
+          <td class="left">远西跨埂 30.5 m；长空驶架次压缩</td>
+        </tr>
+        <tr>
+          <td class="center">Z5</td>
+          <td class="left">格田 4 东侧 · 密度梯度区</td>
+          <td class="num">320.0</td>
+          <td class="center">878 (835)</td>
+          <td class="num">2.74</td>
+          <td class="num">21.9</td>
+          <td class="center">(24.5, 8.0)</td>
+          <td class="left">东侧反向；3.6 倍南北密度跃升适应</td>
+        </tr>
+        <tr class="summary-row">
+          <td class="center">合计</td>
+          <td class="left">5 类典型农情 / 4 种方位</td>
+          <td class="num">1 520.0</td>
+          <td class="center">3 047 (2 899)</td>
+          <td class="num">2.00</td>
+          <td class="num">31.6 (最大)</td>
+          <td class="center">外侧水泥机耕道</td>
+          <td class="left">全部起飞位姿对齐误差 0.00 cm</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="note">
+      <strong>注：</strong>整块测绘稻田尺寸 99.0 m × 49.5 m，标准农艺行距 0.30 m、株距 0.21 m、主行向偏角 &minus;2.11°，内部含 3 条禁止重型机起降的窄田埂（<i>x<sub>f</sub></i> = 24.55、49.25、74.10 m）；表内局部坐标以各子区西南角为原点，实机作业时由 C-RTK 2P 动态锚定当前水泥路起飞点。
+    </div>
+  </div>
+
+  <!-- ===================== TABLE 4 ===================== -->
+  <div class="table-block">
+    <div class="cap-zh">表 4&nbsp;&nbsp;Z2 极高密压测区四阶段闭环消融实验结果（<code>gz_5620</code> 85 kg，E3 级 SITL）</div>
+    <div class="cap-en">Table 4 Four-stage closed-loop ablation results in the high-density stress zone Z2 (<code>gz_5620</code> 85 kg, E3 SITL)</div>
+    <table class="threeline">
+      <thead>
+        <tr>
+          <th class="left" style="width:27%;">评价指标与单位</th>
+          <th style="width:16%;">基线<br>(<code>run01</code>)</th>
+          <th style="width:16%;">阶段一<br>(<code>opt1</code>)</th>
+          <th style="width:17%;">阶段二初版<br>(<code>opt2</code>)</th>
+          <th style="width:24%;">阶段二终版<br>(<code>opt2b</code>，本文)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="left">全区架次数 <i>K</i> / 次（超 460 s 违约）</td>
+          <td class="center">11 (6 违约)</td>
+          <td class="center">11 (0)</td>
+          <td class="center">8 (0)</td>
+          <td class="center best">9 (0 违约，消 5 点碎尾)</td>
+        </tr>
+        <tr>
+          <td class="left">首架次命中点数 / 命中率 (%)</td>
+          <td class="center">125/126 (99.2)</td>
+          <td class="center">86/86 (100.0)</td>
+          <td class="center">115/120 (95.8)</td>
+          <td class="center best">106/108 (98.1)*</td>
+        </tr>
+        <tr>
+          <td class="left">首架次总飞行时长 / s</td>
+          <td class="num">460.25</td>
+          <td class="num">372.20</td>
+          <td class="num">388.85</td>
+          <td class="num best">382.40</td>
+        </tr>
+        <tr>
+          <td class="left">C++ 航时预报相对误差 (<i>W</i>+<i>T</i>) / %</td>
+          <td class="num">0.33</td>
+          <td class="num">0.18</td>
+          <td class="num">0.19</td>
+          <td class="num best">0.15</td>
+        </tr>
+        <tr>
+          <td class="left">入行稳态停顿次数 (超时) / 总耗时 (s)</td>
+          <td class="center">54 (0) / 31.65</td>
+          <td class="center">27 (0) / 24.35</td>
+          <td class="center">26 (1) / 33.05</td>
+          <td class="center best">22 (0) / 18.35</td>
+        </tr>
+        <tr>
+          <td class="left">抛投瞬时倾角 中位 / 均值 / 最大 / (°)</td>
+          <td class="center">1.33 / 1.17 / 2.68</td>
+          <td class="center">0.39 / 0.80 / 2.72</td>
+          <td class="center">0.27 / 1.05 / 3.52</td>
+          <td class="center best">0.22 / 0.59 / 2.05</td>
+        </tr>
+        <tr>
+          <td class="left">近水平抛投占比 (&le;0.5° / &le;1.0°) / %</td>
+          <td class="center">32.8 / 46.4</td>
+          <td class="center">60.5 / 69.8</td>
+          <td class="center">67.8 / 67.8</td>
+          <td class="center best">69.8 / 71.7</td>
+        </tr>
+        <tr>
+          <td class="left">全程机身最大倾角 / (°)</td>
+          <td class="num">6.23</td>
+          <td class="num">6.44</td>
+          <td class="num">8.47</td>
+          <td class="num best">5.67</td>
+        </tr>
+        <tr>
+          <td class="left">全程水平加速度峰值 / (m·s<sup>&minus;2</sup>)</td>
+          <td class="num">1.05</td>
+          <td class="num">1.07</td>
+          <td class="num">1.50</td>
+          <td class="num best">0.97</td>
+        </tr>
+        <tr>
+          <td class="left">单位靶点激励积分 &int;<i>a</i><sup>2</sup>d<i>t</i>/<i>N</i> / (m<sup>2</sup>·s<sup>&minus;3</sup>)</td>
+          <td class="num">0.55</td>
+          <td class="num">0.56</td>
+          <td class="num">0.86</td>
+          <td class="num best">0.46</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="note">
+      <strong>注：</strong><code>run01</code> 为传统中点 TSP + 贪心分架次 + 0.5 m 固定分段 + Quintic；<code>opt1</code> 引入端点 Viterbi-DP + 均衡架次 DP + 解析临界合并 <i>g</i>* = 1.18 m；<code>opt2</code> 切换 7 段 S-Curve（<i>g</i>* = 1.74 m）但沿用高加减速幅值；<code>opt2b</code> 叠加 85 kg 带宽匹配与弯行向心限速（<i>a</i><sub>lat</sub> &le; 0.025 m·s<sup>&minus;2</sup>）。* <code>opt2</code> 在急弯处遗漏的 5 个靶点（含曲率 <i>&kappa;</i> = 0.772 m<sup>&minus;1</sup> 的 <code>Z2_R18_P0426</code>）在 <code>opt2b</code> 中 5/5 全部命中；其余 2 处漏点经 ULog 分解系模拟普通 GPS 游走所致。
+    </div>
+  </div>
+
+  <!-- ===================== TABLE 5 ===================== -->
+  <div class="table-block">
+    <div class="cap-zh">表 5&nbsp;&nbsp;全 5 试验区（Z1~Z5）终版方案（<code>gz_5620 + opt2b</code>）零调参闭环泛化验证结果</div>
+    <div class="cap-en">Table 5 Zero-retuning closed-loop generalization validation across all five zones (Z1–Z5) under <code>gz_5620 + opt2b</code></div>
+    <table class="threeline">
+      <thead>
+        <tr>
+          <th class="left" style="width:28%;">闭环性能指标与单位</th>
+          <th style="width:11%;">Z1<br>低密</th>
+          <th style="width:11%;">Z2<br>极高密</th>
+          <th style="width:11%;">Z3<br>极稀疏</th>
+          <th style="width:11%;">Z4<br>中密</th>
+          <th style="width:11%;">Z5<br>梯度</th>
+          <th style="width:17%;">五区统计汇总</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="left">全区规划架次 <i>K</i>（基线 &rarr; 终版） / 次</td>
+          <td class="center">4 &rarr; 3</td>
+          <td class="center">11 &rarr; 9</td>
+          <td class="center">3 &rarr; 2</td>
+          <td class="center">6 &rarr; 5</td>
+          <td class="center">8 &rarr; 7</td>
+          <td class="center best">32 &rarr; 26 (&minus;18.8%)</td>
+        </tr>
+        <tr>
+          <td class="left">首架次触发命中点数 / 命中率 (%)</td>
+          <td class="center best">63/63 (100.0)</td>
+          <td class="center">106/108 (98.1)</td>
+          <td class="center best">76/76 (100.0)</td>
+          <td class="center">71/72 (98.6)</td>
+          <td class="center">76/80 (95.0)</td>
+          <td class="center best">392/399 (98.25)</td>
+        </tr>
+        <tr>
+          <td class="left">首架次总飞行时长 / s</td>
+          <td class="num">359.80</td>
+          <td class="num">382.40</td>
+          <td class="num">441.70</td>
+          <td class="num">377.00</td>
+          <td class="num">401.85</td>
+          <td class="center best">5/5 严守 &lt; 460 s</td>
+        </tr>
+        <tr>
+          <td class="left">C++ 航时预报相对误差 (<i>W</i>+<i>T</i>) / %</td>
+          <td class="num">0.31</td>
+          <td class="num">0.15</td>
+          <td class="num">0.30</td>
+          <td class="num">0.21</td>
+          <td class="num">0.26</td>
+          <td class="center best">均值 0.25% (&lt;1.2 s)</td>
+        </tr>
+        <tr>
+          <td class="left">入行稳态停顿次数 (超时) / 次</td>
+          <td class="center">35 (2)</td>
+          <td class="center">22 (0)</td>
+          <td class="center">43 (0)</td>
+          <td class="center">29 (0)</td>
+          <td class="center">37 (0)</td>
+          <td class="center best">166 (2) [Z2~Z5: 0]</td>
+        </tr>
+        <tr>
+          <td class="left">作业段跨行追踪 RMSE (<i>dN</i>) / cm</td>
+          <td class="num">1.79</td>
+          <td class="num">1.76</td>
+          <td class="num">1.72</td>
+          <td class="num best">1.59</td>
+          <td class="num">1.90</td>
+          <td class="center best">全区 &le; 1.90 cm</td>
+        </tr>
+        <tr>
+          <td class="left">抛投瞬时倾角 中位 / 最大 / (°)</td>
+          <td class="center">1.37 / 2.02</td>
+          <td class="center best">0.22 / 2.05</td>
+          <td class="center">1.41 / 2.14</td>
+          <td class="center">0.71 / 2.10</td>
+          <td class="center">1.26 / 2.07</td>
+          <td class="center best">全 392 次 &le; 2.14°</td>
+        </tr>
+        <tr>
+          <td class="left">全程最大倾角 / (°)</td>
+          <td class="num">5.63</td>
+          <td class="num">5.67</td>
+          <td class="num">5.76</td>
+          <td class="num">5.80</td>
+          <td class="num">5.62</td>
+          <td class="center best">全区 &lt; 5.80°</td>
+        </tr>
+        <tr>
+          <td class="left">全程水平加速度峰值 / (m·s<sup>&minus;2</sup>)</td>
+          <td class="num">0.98</td>
+          <td class="num best">0.97</td>
+          <td class="num">1.03</td>
+          <td class="num">0.98</td>
+          <td class="num">0.98</td>
+          <td class="center best">0.97~1.03 m·s<sup>&minus;2</sup></td>
+        </tr>
+        <tr>
+          <td class="left">单点激励积分 &int;<i>a</i><sup>2</sup>d<i>t</i>/<i>N</i> / (m<sup>2</sup>·s<sup>&minus;3</sup>)</td>
+          <td class="num">1.00</td>
+          <td class="num best">0.46</td>
+          <td class="num">1.09</td>
+          <td class="num">0.80</td>
+          <td class="num">0.82</td>
+          <td class="center">高密区优势显著</td>
+        </tr>
+        <tr>
+          <td class="left">Gazebo 真值落点误差均值 / cm</td>
+          <td class="num">6.21</td>
+          <td class="num">6.22</td>
+          <td class="num">7.69</td>
+          <td class="num">9.54</td>
+          <td class="num">7.08</td>
+          <td class="center">受仿真普通 GPS 漂移主导</td>
+        </tr>
+        <tr>
+          <td class="left">返航着陆水平误差 / cm</td>
+          <td class="num">3.5</td>
+          <td class="num">4.9</td>
+          <td class="num">6.3</td>
+          <td class="num best">0.9</td>
+          <td class="num">6.6</td>
+          <td class="center best">全区 &le; 6.6 cm</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="note">
+      <strong>注：</strong>五试验区共用同一套 <code>offboard_params_heavy_x13.yaml</code> 参数（零单区调参），全部闭环实测均由 PX4 <code>flight.ulg</code> 与 ROS 2 执行日志自动对齐统计（E3 级仿真证据，<code>simulate_drop = true</code>，无侧风与下洗气流扰动）。五区悬停油门恒定为 0.542；单区 C++ 离线规划求解耗时 24~44 ms，五区 2 899 个留存靶点总作业时长由基线 215.4 min 降至 171.7 min（&minus;20.3%），起停稳态次数由 1 352 次降至 714 次（&minus;47.2%）。
+    </div>
+  </div>
+
+</div>
+</body>
+</html>
