@@ -138,6 +138,10 @@ def _setup_simulation(context, *_args, **_kwargs):
         LaunchConfiguration("reset_sitl_mag_cal").perform(context)
     )
     ekf2_gps_delay = LaunchConfiguration("ekf2_gps_delay").perform(context).strip()
+    qgc_video_arg = LaunchConfiguration("qgc_video").perform(context).strip().lower()
+    qgc_video_host = LaunchConfiguration("qgc_video_host").perform(context).strip() or "127.0.0.1"
+    qgc_video_port = LaunchConfiguration("qgc_video_port").perform(context).strip() or "5600"
+    qgc_video_overlay = _parse_bool(LaunchConfiguration("qgc_video_overlay").perform(context))
 
     is_tty = sys.stdin.isatty() and sys.stdout.isatty()
     want_prompt_scenario = (
@@ -238,6 +242,17 @@ def _setup_simulation(context, *_args, **_kwargs):
         else "未覆写（使用 PX4 默认 110 ms）"
     )
 
+    if qgc_video_arg == "auto":
+        enable_qgc_video = (selected_airframe == "gz_5620") and (not headless)
+    else:
+        enable_qgc_video = _parse_bool(qgc_video_arg)
+
+    video_desc = (
+        f"开启 (UDP {qgc_video_host}:{qgc_video_port}, 准星叠加={'开' if qgc_video_overlay else '关'})"
+        if enable_qgc_video
+        else "关闭 (加 qgc_video:=true 可开启机腹对靶画面推流)"
+    )
+
     banner_lines = [
         "",
         "========================================================================",
@@ -249,6 +264,7 @@ def _setup_simulation(context, *_args, **_kwargs):
         f"  起飞点对齐位姿      : {sc['depot_label']} -> PX4_GZ_MODEL_POSE={spawn_pose}",
         f"  EKF2 磁力计策略     : {mag_policy_desc}",
         f"  EKF2 GPS 延迟校准   : {gps_delay_desc}",
+        f"  QGC 机腹视频推流    : {video_desc}",
         f"  PX4 根目录          : {px4_dir}",
         "------------------------------------------------------------------------",
     ]
@@ -312,6 +328,26 @@ def _setup_simulation(context, *_args, **_kwargs):
             output="screen",
         )
     )
+
+    if enable_qgc_video:
+        video_script = source_root / "agri_replant_sim" / "qgc_video_bridge.py"
+        if video_script.is_file():
+            video_cmd = [sys.executable, str(video_script)]
+        else:
+            video_cmd = ["ros2", "run", "agri_replant_sim", "qgc_video_bridge"]
+        video_cmd.extend([
+            f"--udp-host={qgc_video_host}",
+            f"--udp-port={qgc_video_port}",
+        ])
+        if not qgc_video_overlay:
+            video_cmd.append("--no-overlay")
+        actions.append(
+            ExecuteProcess(
+                cmd=video_cmd,
+                name="qgc_video_bridge",
+                output="screen",
+            )
+        )
     return actions
 
 
@@ -420,6 +456,29 @@ def generate_launch_description() -> LaunchDescription:
                 "仅限 SITL：覆写 EKF2_GPS_DELAY (ms)，默认 0.0 匹配 Gazebo Harmonic NavSat 零延迟"
                 "（留空保留 PX4 默认 110 ms；严禁照搬到 CUAV X7+ Pro 实机）"
             ),
+        ),
+        DeclareLaunchArgument(
+            "qgc_video",
+            default_value="auto",
+            description=(
+                "是否启动机腹对靶摄像头 QGC UDP H.264 视频推流："
+                "auto（gz_5620 非无头模式自动开启，headless 自动关闭）/ true / false"
+            ),
+        ),
+        DeclareLaunchArgument(
+            "qgc_video_host",
+            default_value="127.0.0.1",
+            description="QGC 视频流接收端 IP（默认本机 127.0.0.1）",
+        ),
+        DeclareLaunchArgument(
+            "qgc_video_port",
+            default_value="5600",
+            description="QGC 视频流 UDP H.264 端口（默认 5600，匹配 QGC 默认设置）",
+        ),
+        DeclareLaunchArgument(
+            "qgc_video_overlay",
+            default_value="true",
+            description="是否在机腹对靶画面中央叠加 4 cm 落点容差圈与十字准星（true / false）",
         ),
         OpaqueFunction(function=_setup_simulation),
     ])

@@ -14,7 +14,7 @@ airframes:
   - id: "gz_x500"
     label: "x500 标准四旋翼（0.5m / 2kg 轻型基线机架）"
   - id: "gz_5620"
-    label: "好盈 X13-5620 重型对靶机（2.37m 轴距 / 85kg 作业满载 / 18S 实机参数映射）"
+    label: "好盈 X13-5620 重型对靶机（2.37m / 85kg / 18S 实机映射 + 机腹对靶摄像头）"
   - id: "gz_x500_lidar_down"
     label: "x500 + 下视激光定高雷达（低空定高验证）"
   - id: "gz_x500_mono_cam_down"

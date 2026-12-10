@@ -42,6 +42,7 @@ setup(
         "console_scripts": [
             "generate_mission02_world = agri_replant_sim.generate_mission02_world:main",
             "px4_sim_launcher = agri_replant_sim.px4_sim_launcher:main",
+            "qgc_video_bridge = agri_replant_sim.qgc_video_bridge:main",
         ],
     },
 )
