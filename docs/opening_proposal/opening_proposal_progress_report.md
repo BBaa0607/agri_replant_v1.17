@@ -3,9 +3,9 @@
 **课题方向**：大田水稻对靶补苗重型无人机平台搭建（基于 PX4 二次开发）与动力学一致路径规划  
 **整理日期**：2026-12-08  
 **目录文件清单**：
-- 4 张农业工程顶刊标准图表（**600 DPI PNG** 供 PPT/Word 插入 + **矢量 SVG** 供无损编辑与论文投稿）：`figures/fig1_field_five_zones.{png,svg}` ～ `figures/fig4_5zones_opt2b_validation.{png,svg}`
+- 5 张农业工程顶刊标准图表（**600 DPI PNG** 供 PPT/Word 插入 + **矢量 SVG** 供无损编辑与论文投稿）：`figures/fig1_field_five_zones.{png,svg}` ～ `figures/fig5_z1_closedloop_real_flight.{png,svg}`
 - 5 张顶刊标准三线表（可直接在 Windows 浏览器打开并 `Ctrl+C → Ctrl+V` 贴入 Word/PPT）：[tables_academic_threeline.html](tables_academic_threeline.html)
-- 可复现 Python 数据提取与出图脚本：`scripts/extract_opening_plot_data.py`、`scripts/opening_plot_data.json`、`scripts/plot_opening_figures.py`（重绘命令：`MPLCONFIGDIR=/tmp/mpl python3 -s docs/opening_proposal/scripts/plot_opening_figures.py`）
+- 可复现 Python 数据提取与出图脚本：`scripts/extract_opening_plot_data.py`、`scripts/opening_plot_data.json`、`scripts/plot_opening_figures.py`、`scripts/plot_z1_closedloop_verification.py`、`scripts/z1_closedloop_plot_cache.json`（重绘命令：`MPLCONFIGDIR=/tmp/mpl python3 -s docs/opening_proposal/scripts/plot_opening_figures.py` 与 `plot_z1_closedloop_verification.py`）
 
 > **学术严谨性与证据边界声明**：本文严格区分**实机地面无桨调试进展**与**高保真软件在环（SITL，E3 级）仿真验证数据**。目前实机已完成整机装机与两轮无桨测试诊断，尚未开展装桨首飞；闭环仿真中的对靶抛投采用 `simulate_drop = true` 的理想弹道假设（无侧风与下洗气流），用于定量验证规划最优性、重型机轨迹跟踪与姿态稳定性，后续实机物理抛投精度将在实飞与机构台架标定阶段（E4/E5）补齐。
 
@@ -100,6 +100,15 @@
 
 > **图 4** 全 5 试验区（Z1–Z5）在 `gz_5620 + opt2b` 统一参数下的闭环泛化验证结果。(a) C++ 规划与 Gazebo 实测 `W+T` 耗时一致性及总时长相对 460 s 续航红线；(b) 各区抛投瞬时机身倾角分布（共 392 次有效抛投）、中位倾角及命中率；(c) 各区所需架次 $K$（基线 vs. `opt2b`）与作业段跨行追踪 RMSE。  
 > **Fig. 4** Zero-retuning closed-loop generalization across all five zones (Z1–Z5) under `gz_5620 + opt2b`: (a) C++ forecast vs. Gazebo actual `W+T` duration and total sortie time against the 460 s limit; (b) drop-trigger tilt distributions across 392 drops with medians and hit rates; (c) per-zone sortie count reduction (baseline vs. `opt2b`) and cross-track RMSE during work segments.
+
+### 4.4 Z1 试验区“规划预测—闭环实飞”四层遥测一致性验证
+
+为直观核验离线路径规划与 PX4 飞控闭环执行的一致性，利用 [export_plotjuggler_csv.py](../../tools/export_plotjuggler_csv.py) 将 Z1 终版飞行的离线规划层（`plan`）、20 Hz 参考指令层（`ref`）、PX4 EKF 实测层（`ekf`）与 Gazebo 物理真值层（`gt`）统一至田块 ENU 坐标系，并与 63 次抛投事件同步对齐：
+
+![图 5 Z1 试验区架次 1 规划预测与闭环实飞四层遥测一致性验证](figures/fig5_z1_closedloop_real_flight.png)
+
+> **图 5** Z1 试验区架次 1（`gz_5620 + opt2b`，E3 级 SITL）规划预测与闭环实飞四层遥测一致性验证。(a) 田块 ENU 坐标系下的参考指令（`ref`）、飞控实测（`ekf`）、物理真值（`gt`）平面航迹及 63/63 命中靶点分布；(b) 离线规划、参考指令与实测水平速度剖面 $v(t_m)$ 对照（含 `WORK` 阶段底纹与 R39 弯行区间）；(c) 全程机身倾角、水平加速度与 63 次 `FIRE` 抛投触发时刻耦合响应；(d) 跨行追踪误差 $dN$、GPS/EKF 定位漂移与 63 次真值落点偏差分解。  
+> **Fig. 5** Four-layer telemetry consistency verification between offline planning and closed-loop flight in zone Z1 sortie 1 (`gz_5620 + opt2b`, E3 SITL): (a) planar trajectories (`ref`, `ekf`, `gt`) and 63/63 target hits in field ENU coordinates; (b) planned, commanded, and measured horizontal speed profiles $v(t_m)$ with shaded `WORK` intervals; (c) fuselage tilt, horizontal acceleration, and the 63 `FIRE` trigger instants; (d) cross-track error $dN$, GPS/EKF localization drift, and ground-truth impact error across all 63 drops.
 
 ---
 
